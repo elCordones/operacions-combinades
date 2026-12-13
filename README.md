@@ -1,162 +1,161 @@
 <div align="center">
-  <img src="favicon.svg" alt="Operacions Combinades" width="76" height="76">
-  <h1>Operacions Combinades · Cicle Superior (5è i 6è)</h1>
+  <img src="favicon.svg" alt="Logo Operacions Combinades" width="96" height="96">
+
+  <h1>Operacions Combinades · Cicle Superior</h1>
+
   <p>
-    Aplicació web educativa gamificada per consolidar la <strong>jerarquia de les operacions combinades</strong> a Cicle Superior de Primària, alineada amb el currículum competencial de Catalunya (Decret 175/2022).
+    <strong>Aplicació web educativa gamificada per consolidar la jerarquia de les operacions combinades a 5è i 6è de Primària amb resolució guiada en cascada i avaluació formativa.</strong>
   </p>
 
   <p>
-    <a href="https://elcordones.github.io/operacions-combinades/">
-      <img src="https://img.shields.io/badge/▶_Obrir_Aplicació-GitHub_Pages-0369a1?style=for-the-badge" alt="Obrir l'aplicació a GitHub Pages">
-    </a>
-    <a href="#autoria-i-llicències">
-      <img src="https://img.shields.io/badge/Codi-AGPL_v3-1e293b?style=for-the-badge" alt="Llicència del codi AGPL v3">
-    </a>
-    <a href="https://creativecommons.org/licenses/by-sa/4.0/">
-      <img src="https://img.shields.io/badge/Contingut-CC_BY--SA_4.0-0f766e?style=for-the-badge" alt="Llicència CC BY-SA 4.0">
-    </a>
-    <img src="https://img.shields.io/badge/Dades-100%25_Local-15803d?style=for-the-badge" alt="Processament 100% local">
+    <a href="https://elcordones.github.io/operacions-combinades/"><img src="https://img.shields.io/badge/Demo-GitHub%20Pages-0369a1?style=flat-square&logo=githubpages&logoColor=white" alt="Demo GitHub Pages"></a>
+    <img src="https://img.shields.io/badge/Versi%C3%B3-2.0-0ea5e9?style=flat-square" alt="Versió 2.0">
+    <img src="https://img.shields.io/badge/Privacitat-100%25%20Local-10b981?style=flat-square" alt="100% Local Client-Side">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/Codi-AGPL%20v3-f97316?style=flat-square&logo=gnu&logoColor=white" alt="Llicència codi AGPL v3"></a>
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/"><img src="https://img.shields.io/badge/Continguts-CC%20BY--SA%204.0-64748b?style=flat-square&logo=creativecommons&logoColor=white" alt="CC BY-SA 4.0"></a>
+  </p>
+
+  <p>
+    <a href="https://elcordones.github.io/operacions-combinades/"><strong>🌐 Obrir l'Aplicació en directe</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#-guia-ràpida-dús"><strong>🚀 Guia d'ús</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/elCordones/operacions-combinades/issues"><strong>🐛 Informar d'un error o millora</strong></a>
   </p>
 </div>
 
-> [!TIP]
-> **Accés directe per a l'aula (sense instal·lació):**  
-> Obre l'aplicació en qualsevol Chromebook, tauleta, ordinador o PDI des de **[https://elcordones.github.io/operacions-combinades/](https://elcordones.github.io/operacions-combinades/)**.
+---
+
+## 📸 Vista prèvia de l'aplicació
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-light.png">
+    <img src="docs/screenshots/home-light.png" alt="Pantalla inicial d'Operacions Combinades amb selecció de curs, modalitats i temàtiques" width="100%">
+  </picture>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/cascade-game-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/cascade-game-light.png">
+        <img src="docs/screenshots/cascade-game-light.png" alt="Tauler de resolució pas a pas en cascada amb el panell del Contínuum de Coneixement" width="100%">
+      </picture>
+      <br>
+      <sub><b>Resolució pas a pas en cascada i Contínuum de Coneixement en directe</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/reasoning-mode-light.png" alt="Mode de raonament Col·loca els parèntesis" width="100%">
+      <br>
+      <sub><b>Reptes de raonament · «Col·loca els parèntesis» i «Detecta l'error»</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/hierarchy-guide-light.png" alt="Guia ràpida de la piràmide de jerarquia DUA" width="85%">
+      <br>
+      <sub><b>Guia ràpida DUA de la piràmide de jerarquia accessible en qualsevol moment</b></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Nivells i modalitats d'activitat
+## 🎯 Què és i a qui s'adreça?
 
-| Nivell / Mode | Configuració | Continguts principals | Recomanat per a |
-| :--- | :---: | :--- | :--- |
-| **5è de Primària** | `5` reptes | Ordre d'esquerra a dreta, `×` i `÷`, parèntesis `( )` i introducció a potències (`a²`, `2³`). | Consolidació progressiva sense arrels per defecte. |
-| **6è de Primària** | `6` reptes | Tots 4 graons de la piràmide: parèntesis combinats, potències (`a²`, `a³`), arrels exactes (fins a `√144`), `× ÷` i `+ −`. | Repàs complet de final de Cicle Superior. |
-| **Mode Personalitzat** | Variable | Selecció lliure d'operacions actives, nombre d'exercicis i **enllaç preconfigurat per a Classroom / Moodle**. | Adaptació docent, reforç específic o DUA. |
+**Operacions Combinades** és un recurs educatiu obert dissenyat per treballar la **jerarquia de les operacions combinades** amb un enfocament competencial, alineat amb el currículum de Catalunya (**Decret 175/2022**). En lloc de demanar només un resultat final, un motor matemàtic basat en arbres sintàctics (**AST**) guia l'alumnat en cada decisió de prioritat i ofereix pistes formatives específiques davant de cada tipus d'error.
 
-A més de la **Cascada guiada**, l'app inclou dues modalitats competencials de raonament (6 reptes àgils):
-- **`( )` Col·loca els parèntesis**: posa els parèntesis al lloc exacte perquè la igualtat doni el resultat objectiu.
-- **`🔍` Detecta l'error**: analitza una cascada resolta, assenyala la línia errònia i explica per què.
+* **Destinataris:** Alumnat de **5è i 6è de Primària** (10–12 anys) i docents d'aula. Optimitzada per a Chromebooks, tauletes, ordinadors i pissarres digitals (PDI).
+* **Privacitat total (RGPD):** Processament **100 % *client-side*** al navegador. No hi ha comptes, servidors ni rastrejadors; el progrés local es desa únicament a `localStorage` i el nom opcional de l'informe PDF mai no surt del dispositiu.
 
 ---
 
-## Mecànica pas a pas en cascada (Motor AST)
+## ✨ Funcionalitats principals
 
-Cada expressió es genera procedimentalment amb un **Arbre Sintàctic Abstracte (AST)** i garanteix invariants estrictes de Primària:
-- Tots els resultats intermedis i finals són nombres naturals ($\ge 0$ i $\le 200$).
-- Divisions sempre exactes (residu `0`).
-- Arrels quadrades sempre exactes (des de `√4` fins a `√144`).
-
-```mermaid
-flowchart LR
-  A["Expressió generada"] --> B["Pas 1: Clica l'operació prioritària"]
-  B -->|Error de jerarquia| H1["Pista formativa immediata"]
-  H1 --> B
-  B -->|Prioritat correcta| C["Pas 2: Calcula el bloc seleccionat"]
-  C -->|Error de càlcul| H2["Diagnòstic específic"]
-  H2 --> C
-  C -->|Càlcul correcte| D["Reducció en cascada"]
-  D -->|Encara queden operacions| B
-  D -->|Resultat final| E["Contínuum en directe + Trofeu + Informe"]
-```
+* **3 modalitats d'activitat competencial:**
+  * **Resolució en cascada guiada (2 micro-passos):** Primer tria l'operació prioritària i després calcula el resultat parcial fins a reduir tota l'expressió.
+  * **Col·loca els parèntesis:** Raonament invers per fer que una expressió arribi a un valor objectiu.
+  * **Detecta l'error:** Anàlisi crítica d'una resolució simulada per identificar en quin pas s'ha trencat la jerarquia.
+* **Progressió adaptada (5è, 6è i Personalitzat):** Invariants estrictes de Primària (nombres naturals $\ge 0$, divisions i arrels quadrades sempre exactes fins a $\sqrt{144}$ i càlcul mental controlat).
+* **5 temàtiques + Muntatge final interactiu:** *Missió Cosmos*, *El Gran Laboratori*, *Expedició Perduda*, *Mestre del Codi* i **Mode Clàssic (DUA)** de baix estímul visual, amb trofeus desbloquejables i trencaclosques final.
+* **Contínuum de Coneixement en 6 eixos (sense notes punitives):** Seguiment viu amb mitjana mòbil ponderada (*Ordre i jerarquia*, *Parèntesis*, *Potències*, *Arrels*, *Multiplicacions/Divisions* i *Sumes/Restes*) i botó d'**Entrenament Dirigit** cap a l'eix més feble.
+* **Enllaç preconfigurat per al docent:** Botó *«Copiar enllaç per a la classe»* per compartir una sessió exacta a Google Classroom o Moodle sense configuració prèvia de l'alumnat.
+* **Informe formatiu imprimible en PDF** (`@media print` net en mode clar), **Guia ràpida DUA** i **Mode Clar / Fosc / Dispositiu 🌓**.
 
 ---
 
-## 5 temàtiques amb trofeus col·leccionables i muntatge final
+## 🚀 Guia ràpida d'ús
 
-Cada repte superat desbloqueja una peça o insígnia SVG pròpia a la vitrina de la sessió. En completar tots els reptes, l'alumnat munta les peces aconseguides en un trencaclosques interactiu amb micro-repàs de jerarquia per activar l'element final de la temàtica:
+### Opció 1: Directament en línia (recomanat per a l'aula)
+1. Obre **[https://elcordones.github.io/operacions-combinades/](https://elcordones.github.io/operacions-combinades/)** des de qualsevol Chromebook, tauleta o navegador modern.
+2. Configura curs, modalitat i temàtica (o genera un **enllaç preconfigurat** amb un clic per enviar-lo a tota la classe).
 
-| Temàtica | Narrativa a l'aula | Perfil d'ús |
-| :--- | :--- | :--- |
-| **Missió Cosmos** | Equipa i repara una nau espacial mòdul a mòdul. | Motivació aventurera general. |
-| **El Gran Laboratori** | Combina reactius per obtenir fórmules i cristalls. | Ambientació científica. |
-| **Expedició Perduda** | Desxifra inscripcions d'un temple antic. | Exploració i enigmes. |
-| **Mestre del Codi** | Assembla i activa un robot peça a peça. | Robòtica i pensament computacional. |
-| **Mode Clàssic (DUA)** | Estètica neta i d'alt contrast sense distraccions. | Alumnat amb alta sensibilitat sensorial. |
-
----
-
-## Contínuum de Coneixement i Informe Formatiu
-
-Sense notes numèriques punitives: l'aplicació mesura l'evolució recent de l'alumne mitjançant una mitjana mòbil ponderada (*Sense explorar* → *Iniciant* → *En procés* → *Consolidat* → *Dominat*) en **6 eixos competencials**:
-
-1. **`1-2-3` Ordre i jerarquia** — triar quina operació va primer en cada pas.
-2. **`( )` Parèntesis** — prioritzar el que hi ha dins dels blocs.
-3. **`aⁿ` Potències** — diferenciar `4² = 4 × 4` de `4 × 2`.
-4. **`√` Arrels quadrades** — trobar l'arrel exacta sense confondre-la amb la meitat.
-5. **`× ÷` Multiplicacions i divisions** — càlcul exacte i ordre d'esquerra a dreta.
-6. **`+ −` Sumes i restes** — càlcul mental i lectura lineal d'esquerra a dreta.
-
-En acabar (o en qualsevol moment des de *Veure informe final*), s'ofereix un **diagnòstic qualitatiu** (*Què domines molt bé* i *On cal posar el focus*), l'historial desplegable pas a pas, una **autoavaluació metacognitiva**, un botó d'**Entrenament Dirigit (3 reptes)** centrat en l'eix més feble i **impressió / exportació neta a PDF**.
+### Opció 2: Execució en local (sense servidor ni dependències)
+1. Descarrega o clona aquest repositori:
+   ```bash
+   git clone https://github.com/elCordones/operacions-combinades.git
+   ```
+2. Fes **doble clic sobre [`index.html`](index.html)** per obrir-la directament al navegador (100 % compatible amb `file://`).
+3. Opcionalment, executa la bateria de verificació unitària i de generació:
+   ```bash
+   node tests/verify-v1.js
+   ```
 
 ---
 
-## Accessibilitat, DUA i Privacitat
+<details>
+<summary><strong>🧱 Arquitectura tècnica i estructura del projecte</strong></summary>
 
-- **Mode Clar / Fosc / Dispositiu**: selector directe a la barra superior implementat amb `color-scheme: light dark` i `light-dark()`.
-- **Guia ràpida DUA**: modal natiu (`<dialog>`) amb la piràmide de jerarquia consultable en qualsevol moment.
-- **Accessibilitat WCAG 2.1 AA**: navegació completa per teclat, sense dependre mai només del color, suport per a `prefers-reduced-motion` i botó de silenci per als efectes sonors (Web Audio API).
-- **Privacitat 100% local**: no s'envien ni es recullen dades personals. L'estat es desa únicament al navegador (`localStorage`: `opcomb_v1_session`, `opcomb_v1_muted`, `opcomb_v1_color_mode`). El nom opcional per imprimir l'informe mai no s'emmagatzema.
-
----
-
-## Arquitectura del projecte
+Desenvolupada en **HTML5 semàntic** (`<dialog>`, `<details>`), **CSS3 modular** (`color-scheme`, `light-dark()`, `@container`, `@media print`) i **Vanilla JavaScript** (mòduls IIFE sota `OpComb`, zero dependències, zero *build step*).
 
 ```text
-.
-├── index.html               # Estructura semàntica, vistes i diàlegs natius
-├── favicon.svg              # Icona vectorial (+ − × ÷)
-├── .nojekyll                # Desactiva Jekyll a GitHub Pages
+operacions-combinades/
+├── index.html                  # App Shell semàntic + Open Graph + modals natius
+├── favicon.svg                 # Icona vectorial (+ − × ÷)
 ├── css/
-│   ├── theme.css            # Design tokens, temes i suport light-dark()
-│   ├── layout.css           # Graella responsive i Container Queries
-│   ├── components.css       # Cascada interactiva, trofeus, contínuum i peu
-│   └── print.css            # Full d'impressió / PDF net en mode clar
+│   ├── theme.css               # Design tokens, mode clar/fosc i 5 paletes temàtiques
+│   ├── layout.css              # Graella responsive (main + aside) i Container Queries
+│   ├── components.css          # Targetes, cascada interactiva, contínuum i trofeus
+│   └── print.css               # Estils nets d'impressió / PDF en mode clar
 ├── js/
-│   ├── main.js              # Enrutament, mode d'aparença i coordinació
-│   ├── themes.js            # 5 temàtiques i trofeus SVG
-│   ├── math/
-│   │   ├── ast.js           # Motor AST, validació i reducció en cascada
-│   │   ├── generator.js     # Generador procedimental amb invariants
-│   │   ├── hints.js         # Classificador d'errors i diagnòstic formatiu
-│   │   └── reasoning.js     # Modes Col·loca els parèntesis i Detecta l'error
-│   ├── state/
-│   │   ├── continuum.js     # Model del Contínuum en 6 eixos
-│   │   └── session.js       # Gestió d'estat, URL compartible i localStorage
-│   └── ui/
-│       ├── setupView.js     # Configuració inicial i enllaç docent
-│       ├── gameView.js      # Tauler interactiu pas a pas
-│       ├── reasoningView.js # Vistes de raonament (parèntesis / errors)
-│       ├── assemblyView.js  # Muntatge final interactiu (recompensa + micro-repàs)
-│       ├── continuumView.js # Panell lateral i modal mòbil del Contínuum
-│       ├── reportView.js    # Informe formatiu, entrenament dirigit i PDF
-│       └── sound.js         # Feedback sonor lleuger via Web Audio API
-└── tests/
-    └── verify-v1.js         # Bateria de proves automatitzades
+│   ├── math/                   # Motor AST, generador amb invariants, pistes i raonament
+│   ├── state/                  # Contínuum en 6 eixos, sessió i paràmetres URL
+│   ├── ui/                     # Vistes (setup, cascada, raonament, muntatge, informe, so)
+│   ├── themes.js               # 5 temàtiques, narratives i trofeus SVG
+│   └── main.js                 # Enrutament i coordinació general
+├── tests/verify-v1.js          # Bateria automatitzada (1.800+ exercicis validats)
+├── LICENSE                     # Llicència completa GNU AGPL v3
+└── docs/screenshots/           # Captures adaptatives clar/fosc
 ```
+
+</details>
+
+<details>
+<summary><strong>🔗 Paràmetres d'URL per a enllaços preconfigurats d'aula</strong></summary>
+
+Pots construir enllaços directes per a Google Classroom o compartir-los des del botó *«Copiar enllaç per a la classe»*:
+
+| Paràmetre | Valors vàlids | Exemple |
+| :--- | :--- | :--- |
+| `curs` | `5e`, `6e`, `personalitzat` | `curs=6e` |
+| `tema` | `cosmos`, `laboratori`, `expedicio`, `codi`, `classic` | `tema=cosmos` |
+| `mode` | `cascada`, `parentesis`, `error` | `mode=parentesis` |
+| `ex` | `3`, `4`, `5` (exercicis per repte) | `ex=3` |
+| `ops` | `md`, `par`, `pot`, `arr` (separats per comes en `personalitzat`) | `ops=md,par,pot` |
+| `auto` | `1` (inicia directament la partida sense passar per la pantalla inicial) | `auto=1` |
+
+Exemple complet: `https://elcordones.github.io/operacions-combinades/?curs=6e&tema=cosmos&mode=cascada&auto=1`
+
+</details>
 
 ---
 
-## Ús local i proves
+## 📄 Llicència i autoria
 
-Pots obrir `index.html` directament al navegador (`file://`) sense cap servidor ni dependències externes, o servir la carpeta localment.
+© **David Cordones · 2026**
 
-Per executar la bateria de proves automatitzades (requereix Node.js):
-
-```bash
-node tests/verify-v1.js
-```
-
----
-
-## Autoria i llicències
-
-<div align="center">
-  <a href="https://creativecommons.org/licenses/by-sa/4.0/">
-    <img src="https://mirrors.creativecommons.org/presskit/buttons/88x31/svg/by-sa.svg" alt="Llicència CC BY-SA 4.0" width="88" height="31">
-  </a>
-  <p><strong>© David Cordones · 2026</strong></p>
-  <p>
-    Llicència del codi: <strong>AGPL v3</strong> · Contingut educatiu:
-    <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
-  </p>
-</div>
+* **Codi font:** Llicenciat sota [**GNU AGPL v3**](LICENSE).
+* **Continguts i recursos pedagògics:** Llicenciats sota [**Creative Commons BY-SA 4.0**](https://creativecommons.org/licenses/by-sa/4.0/).

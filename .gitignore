@@ -3,3 +3,7 @@ Thumbs.db
 *.log
 node_modules/
 .vscode/
+
+# Documentació interna i notes privades (sincronitzades per canal privat rclone/Drive)
+_privada/
+privada/
