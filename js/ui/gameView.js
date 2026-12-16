@@ -3,12 +3,24 @@
 
   const OpComb = (global.OpComb = global.OpComb || {});
   const AST = OpComb.AST;
+  const Generator = OpComb.Generator;
+  const Problems = OpComb.Problems;
   const Hints = OpComb.Hints;
   const Themes = OpComb.Themes;
   const Continuum = OpComb.Continuum;
   const ContinuumView = OpComb.ContinuumView;
   const Session = OpComb.Session;
   const Sound = OpComb.Sound;
+
+  const NUMPAD_KEY = 'opcomb_v1_numpad';
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
   function init(callbacks) {
     const themePill = document.getElementById('game-theme-pill');
@@ -27,7 +39,17 @@
     const calcForm = document.getElementById('calc-step-form');
     const calcLabel = document.getElementById('calc-prompt-label');
     const calcInput = document.getElementById('calc-answer-input');
+    const btnToggleNumpad = document.getElementById('btn-toggle-numpad');
+    const onscreenNumpad = document.getElementById('onscreen-numpad');
     const btnCancelSel = document.getElementById('btn-cancel-selection');
+    const problemBox = document.getElementById('problem-context-box');
+    const problemSolvedPill = document.getElementById('problem-solved-pill');
+    const problemStoryEl = document.getElementById('problem-story-text');
+    const problemQuestionEl = document.getElementById('problem-question-text');
+    const problemOptionsWrap = document.getElementById('problem-options-wrap');
+    const problemOptionsEl = document.getElementById('problem-options');
+    const btnPdiReset = document.getElementById('btn-pdi-reset-exercise');
+    const btnPdiNew = document.getElementById('btn-pdi-new-example');
     const feedbackBox = document.getElementById('game-feedback');
     const feedbackIcon = document.getElementById('feedback-icon');
     const feedbackTitle = document.getElementById('feedback-title');
@@ -45,6 +67,42 @@
     const btnTrophyContinue = document.getElementById('btn-trophy-continue');
 
     let currentSession = null;
+    let userNumpadPref = null;
+    try {
+      const storedNumpad = global.localStorage && global.localStorage.getItem(NUMPAD_KEY);
+      if (storedNumpad === 'on' || storedNumpad === 'off') userNumpadPref = storedNumpad;
+    } catch (_e) {
+      userNumpadPref = null;
+    }
+
+    function computeDefaultNumpad() {
+      const isPdi = document.documentElement.dataset.pdi === 'true';
+      const isCoarse = Boolean(global.matchMedia && global.matchMedia('(pointer: coarse)').matches);
+      return isPdi || isCoarse;
+    }
+
+    let numpadOpen = userNumpadPref !== null ? userNumpadPref === 'on' : computeDefaultNumpad();
+    let replaceOnNextDigit = false;
+    let lastSelectedNodeId = null;
+
+    function syncNumpadUi() {
+      if (onscreenNumpad) onscreenNumpad.hidden = !numpadOpen;
+      if (btnToggleNumpad) btnToggleNumpad.setAttribute('aria-pressed', numpadOpen ? 'true' : 'false');
+      calcInput.inputMode = numpadOpen ? 'none' : 'numeric';
+    }
+
+    function syncPdiState(isPdi) {
+      if (isPdi) {
+        if (userNumpadPref !== 'off') {
+          numpadOpen = true;
+        }
+      } else if (userNumpadPref === null) {
+        numpadOpen = computeDefaultNumpad();
+      }
+      syncNumpadUi();
+    }
+
+    syncNumpadUi();
 
     function showFeedback(kind, title, message) {
       feedbackBox.hidden = false;
@@ -114,6 +172,53 @@
       renderTrophyStrip(session, theme);
       renderExerciseDots(session);
 
+      const hasProblem = Boolean(ex && ex.problem);
+      const awaitingProblemChoice = hasProblem && !ex.problem.solved;
+
+      if (problemBox) {
+        if (hasProblem) {
+          problemBox.hidden = false;
+          problemBox.classList.toggle('is-solved', Boolean(ex.problem.solved));
+          if (problemSolvedPill) problemSolvedPill.hidden = !ex.problem.solved;
+          if (problemStoryEl) problemStoryEl.textContent = ex.problem.story;
+          if (problemQuestionEl) problemQuestionEl.textContent = ex.problem.question;
+          if (problemOptionsWrap) problemOptionsWrap.hidden = Boolean(ex.problem.solved);
+
+          if (awaitingProblemChoice && problemOptionsEl) {
+            const letters = ['A', 'B', 'C'];
+            const discarded = new Set(ex.problem.discardedIndices || []);
+            problemOptionsEl.innerHTML = ex.problem.options
+              .map((opt, idx) => {
+                const isDisc = discarded.has(idx);
+                return (
+                  `<button type="button" class="problem-opt-btn${isDisc ? ' is-discarded' : ''}" data-problem-opt="${idx}"${isDisc ? ' disabled' : ''}>` +
+                    `<span class="problem-opt-letter" aria-hidden="true">${letters[idx] || idx + 1}</span>` +
+                    `<span class="problem-opt-expr">${escapeHtml(opt.exprPlain)}</span>` +
+                  '</button>'
+                );
+              })
+              .join('');
+          }
+        } else {
+          problemBox.hidden = true;
+        }
+      }
+
+      if (awaitingProblemChoice) {
+        cascadeHistory.hidden = true;
+        if (activeExprWrap) activeExprWrap.hidden = true;
+        if (notebookHelper) notebookHelper.hidden = true;
+        calcForm.hidden = true;
+        doneBar.hidden = true;
+        lastSelectedNodeId = null;
+        stepBadge.textContent = 'Pas previ: Tria l’expressió del problema';
+        ContinuumView.renderAll(session.continuum, pulsedAxes);
+        return;
+      }
+
+      cascadeHistory.hidden = false;
+      if (activeExprWrap) activeExprWrap.hidden = false;
+
       // Historial de passos en cascada de l'exercici actual
       if (ex.steps.length === 0) {
         cascadeHistory.innerHTML = '';
@@ -137,24 +242,27 @@
       activeExprEl.innerHTML = AST.renderHtml(ex.currentAst, ex.selectedNodeId, isDone);
 
       if (isDone) {
-        stepBadge.textContent = 'Exercici resolt!';
+        lastSelectedNodeId = null;
+        stepBadge.textContent = hasProblem ? 'Problema resolt!' : 'Exercici resolt!';
         calcForm.hidden = true;
         doneBar.hidden = false;
         const isLastTargeted = isTargeted && session.targeted.index + 1 >= session.targeted.exercises.length;
         const isLastOfChallenge = !isTargeted && session.currentExerciseIdx + 1 >= session.config.exercisesPerChallenge;
         const isLastOfAll = isLastOfChallenge && session.currentChallengeIdx + 1 >= session.challenges.length;
+        const finalVal = AST.evaluate(ex.currentAst);
+        const unitSuffix = hasProblem && ex.problem.unit ? ` ${ex.problem.unit}` : '';
 
         if (isLastTargeted) {
-          doneMessage.textContent = `Resultat final: ${AST.evaluate(ex.currentAst)}. Has completat l’entrenament dirigit!`;
+          doneMessage.textContent = `Resultat final: ${finalVal}${unitSuffix}. Has completat l’entrenament dirigit!`;
           btnNextExercise.textContent = 'Veure informe formatiu →';
         } else if (isLastOfAll) {
-          doneMessage.textContent = `Resultat final: ${AST.evaluate(ex.currentAst)}. Has completat tots els reptes!`;
+          doneMessage.textContent = `Resultat final: ${finalVal}${unitSuffix}. Has completat tots els reptes!`;
           btnNextExercise.textContent = 'Munta l’element final! →';
         } else if (isLastOfChallenge) {
-          doneMessage.textContent = `Resultat final: ${AST.evaluate(ex.currentAst)}. Repte completat!`;
+          doneMessage.textContent = `Resultat final: ${finalVal}${unitSuffix}. Repte completat!`;
           btnNextExercise.textContent = 'Recull el teu trofeu →';
         } else {
-          doneMessage.textContent = `Molt bé! Resultat final: ${AST.evaluate(ex.currentAst)}.`;
+          doneMessage.textContent = `Molt bé! Resultat final: ${finalVal}${unitSuffix}.`;
           btnNextExercise.textContent = 'Següent exercici →';
         }
         btnNextExercise.focus();
@@ -167,15 +275,182 @@
         calcLabel.textContent = selInfo
           ? `Quant fa ${AST.formatSubexpression(selInfo.node)} ?`
           : 'Calcula el resultat:';
-        calcInput.value = '';
+        if (ex.selectedNodeId !== lastSelectedNodeId) {
+          calcInput.value = '';
+          replaceOnNextDigit = false;
+          lastSelectedNodeId = ex.selectedNodeId;
+        }
+        syncNumpadUi();
         calcInput.focus();
       } else {
+        lastSelectedNodeId = null;
         stepBadge.textContent = 'Pas 1: Clica l’operació prioritària';
         calcForm.hidden = true;
         doneBar.hidden = true;
       }
 
       ContinuumView.renderAll(session.continuum, pulsedAxes);
+    }
+
+    // Fase prèvia (Mini-problemes): selecció de l'expressió combinada
+    if (problemOptionsEl) {
+      problemOptionsEl.addEventListener('click', (e) => {
+        if (!currentSession) return;
+        const ex = currentSession.currentExercise;
+        if (!ex || !ex.problem || ex.problem.solved) return;
+        const btn = e.target.closest('button.problem-opt-btn[data-problem-opt]');
+        if (!btn || btn.disabled) return;
+        const idx = Number(btn.dataset.problemOpt);
+        const opt = ex.problem.options && ex.problem.options[idx];
+        if (!opt) return;
+
+        if (opt.isCorrect) {
+          ex.problem.solved = true;
+          Continuum.recordAttempt(currentSession.continuum, 'jerarquia', true);
+          Sound.playStepOk();
+          showFeedback(
+            'success',
+            'Plantejament correcte!',
+            'Molt bé! Ara resol aquesta expressió pas a pas en cascada.'
+          );
+          Session.saveSession(currentSession);
+          render(currentSession, ['jerarquia']);
+        } else {
+          ex.hadAnyHint = true;
+          if (!Array.isArray(ex.problem.discardedIndices)) ex.problem.discardedIndices = [];
+          if (!ex.problem.discardedIndices.includes(idx)) ex.problem.discardedIndices.push(idx);
+          const axis = opt.axis || 'jerarquia';
+          Continuum.recordAttempt(currentSession.continuum, axis, false);
+          currentSession.errorLog.push({
+            code: 'problem_modeling',
+            kind: 'jerarquia',
+            axis,
+            expr: opt.exprPlain,
+            detail: opt.feedback
+          });
+          Sound.playHint();
+          Session.saveSession(currentSession);
+          render(currentSession, [axis]);
+          showFeedback('hint', 'Revisa el plantejament', opt.feedback);
+        }
+      });
+    }
+
+    // Teclat numèric integrat en pantalla (tauleta i PDI)
+    if (btnToggleNumpad) {
+      btnToggleNumpad.addEventListener('click', () => {
+        numpadOpen = !numpadOpen;
+        userNumpadPref = numpadOpen ? 'on' : 'off';
+        try {
+          if (global.localStorage) {
+            global.localStorage.setItem(NUMPAD_KEY, userNumpadPref);
+          }
+        } catch (_e) {
+          // Ignora
+        }
+        syncNumpadUi();
+        if (!numpadOpen) calcInput.focus();
+      });
+    }
+
+    if (onscreenNumpad) {
+      onscreenNumpad.addEventListener('click', (e) => {
+        const keyBtn = e.target.closest('button.numpad-key');
+        if (!keyBtn) return;
+
+        if (keyBtn.dataset.numpadDigit !== undefined) {
+          const digit = keyBtn.dataset.numpadDigit;
+          if (replaceOnNextDigit) {
+            calcInput.value = '';
+            replaceOnNextDigit = false;
+          }
+          if (calcInput.value === '0') {
+            calcInput.value = digit;
+          } else if (calcInput.value.length < 4) {
+            calcInput.value += digit;
+          }
+          return;
+        }
+
+        const action = keyBtn.dataset.numpadAction;
+        if (action === 'backspace') {
+          if (replaceOnNextDigit) {
+            calcInput.value = '';
+            replaceOnNextDigit = false;
+          } else {
+            calcInput.value = calcInput.value.slice(0, -1);
+          }
+        } else if (action === 'clear') {
+          calcInput.value = '';
+          replaceOnNextDigit = false;
+        } else if (action === 'submit') {
+          if (calcForm.requestSubmit) {
+            calcForm.requestSubmit();
+          } else {
+            calcForm.dispatchEvent(new Event('submit', { cancelable: true }));
+          }
+        }
+      });
+    }
+
+    calcInput.addEventListener('input', () => {
+      replaceOnNextDigit = false;
+    });
+
+    // Controls docents exclusius del Mode PDI (Reinicia / Nou exemple)
+    if (btnPdiReset) {
+      btnPdiReset.addEventListener('click', () => {
+        if (!currentSession || !currentSession.currentExercise) return;
+        const ex = currentSession.currentExercise;
+        const resetProblemToChoices = Boolean(ex.problem && ex.problem.solved && ex.steps.length === 0);
+        const preservedProblem = ex.problem
+          ? Object.assign({}, ex.problem, {
+              solved: resetProblemToChoices ? false : ex.problem.solved,
+              discardedIndices: resetProblemToChoices ? [] : (ex.problem.discardedIndices || []).slice()
+            })
+          : null;
+        currentSession.currentExercise = Session.createExerciseState(ex.initialAst, preservedProblem);
+        lastSelectedNodeId = null;
+        replaceOnNextDigit = false;
+        hideFeedback();
+        Session.saveSession(currentSession);
+        render(currentSession);
+      });
+    }
+
+    if (btnPdiNew) {
+      btnPdiNew.addEventListener('click', () => {
+        if (!currentSession) return;
+        const isTargeted = Boolean(currentSession.targeted && currentSession.targeted.active);
+        const seenSet = new Set(currentSession.seenExpressions || []);
+        if (isTargeted) {
+          if (currentSession.mode === 'problemes' && Problems) {
+            const [prob] = Problems.generateTargetedProblems(currentSession.targeted.axis, currentSession.config, 1);
+            currentSession.currentExercise = Session.createExerciseState(prob.ast, {
+              story: prob.story,
+              question: prob.question,
+              unit: prob.unit,
+              options: prob.options
+            });
+          } else {
+            const [ast] = Generator.generateTargetedExercises(currentSession.targeted.axis, currentSession.config, 1);
+            currentSession.currentExercise = Session.createExerciseState(ast, null);
+          }
+        } else {
+          const ch = currentSession.challenges[currentSession.currentChallengeIdx];
+          currentSession.currentExercise = Session.generateExerciseStateForChallenge(
+            currentSession.mode,
+            ch,
+            seenSet
+          );
+          currentSession.seenExpressions = Array.from(seenSet);
+        }
+        lastSelectedNodeId = null;
+        replaceOnNextDigit = false;
+        hideFeedback();
+        Session.saveSession(currentSession);
+        render(currentSession);
+      });
     }
 
     // Micro-pas 1: clicar una operació a l'expressió
@@ -312,6 +587,7 @@
         Session.saveSession(currentSession);
         ContinuumView.renderAll(currentSession.continuum, [diag.axis]);
         showFeedback('hint', diag.title, diag.message);
+        replaceOnNextDigit = true;
         calcInput.select();
         calcInput.focus();
       }
@@ -382,7 +658,8 @@
     });
 
     return {
-      render
+      render,
+      syncPdiState
     };
   }
 

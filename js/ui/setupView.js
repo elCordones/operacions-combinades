@@ -45,7 +45,8 @@
 
     function syncExCountVisibility() {
       const mode = form.querySelector('input[name="activityMode"]:checked')?.value || 'cascada';
-      if (exCountWrap) exCountWrap.hidden = mode !== 'cascada';
+      const usesCascadeCount = mode === 'cascada' || mode === 'problemes';
+      if (exCountWrap) exCountWrap.hidden = !usesCascadeCount;
     }
 
     function getCurrentConfig() {
@@ -183,7 +184,8 @@
         const chNum = (savedSession.currentChallengeIdx || 0) + 1;
         const totalCh = (savedSession.challenges && savedSession.challenges.length) || 6;
         const trophiesCount = (savedSession.trophies && savedSession.trophies.length) || 0;
-        resumeSummary.textContent = `${theme.name} · Repte ${chNum} de ${totalCh} · ${trophiesCount} trofeus aconseguits`;
+        const modeTag = savedSession.mode === 'problemes' ? ' · Mini-problemes' : '';
+        resumeSummary.textContent = `${theme.name}${modeTag} · Repte ${chNum} de ${totalCh} · ${trophiesCount} trofeus aconseguits`;
       }
       resumeBanner.hidden = false;
     }

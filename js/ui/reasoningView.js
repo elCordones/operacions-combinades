@@ -26,6 +26,8 @@
     const dotsEl = document.getElementById('reasoning-dots');
     const btnMobileCont = document.getElementById('btn-reasoning-mobile-continuum');
     const btnFinishEarly = document.getElementById('btn-reasoning-finish');
+    const btnPdiReset = document.getElementById('btn-pdi-reset-reasoning');
+    const btnPdiNew = document.getElementById('btn-pdi-new-reasoning');
 
     const parenPanel = document.getElementById('reasoning-paren-panel');
     const parenExprEl = document.getElementById('reasoning-paren-expr');
@@ -447,6 +449,43 @@
     if (btnMobileCont) {
       btnMobileCont.addEventListener('click', () => {
         if (callbacks.onOpenMobileContinuum) callbacks.onOpenMobileContinuum();
+      });
+    }
+
+    if (btnPdiReset) {
+      btnPdiReset.addEventListener('click', () => {
+        if (!currentSession || !currentSession.reasoning) return;
+        const r = currentSession.reasoning;
+        r.completedCurrent = false;
+        r.hadHintCurrent = false;
+        r.startTermIdx = null;
+        r.endTermIdx = null;
+        r.bugFound = false;
+        hideFeedback();
+        Session.saveSession(currentSession);
+        render(currentSession);
+      });
+    }
+
+    if (btnPdiNew) {
+      btnPdiNew.addEventListener('click', () => {
+        if (!currentSession || !currentSession.reasoning) return;
+        const r = currentSession.reasoning;
+        const seen = new Set(
+          r.exercises.map((p) => (p.kind === 'error' ? p.initialExpr : `${p.exprPlain}=${p.target}`))
+        );
+        r.exercises[r.index] =
+          currentSession.mode === 'error'
+            ? Reasoning.generateErrorPuzzle(currentSession.config, seen)
+            : Reasoning.generateParenPuzzle(currentSession.config, seen);
+        r.completedCurrent = false;
+        r.hadHintCurrent = false;
+        r.startTermIdx = null;
+        r.endTermIdx = null;
+        r.bugFound = false;
+        hideFeedback();
+        Session.saveSession(currentSession);
+        render(currentSession);
       });
     }
 

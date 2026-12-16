@@ -9,13 +9,15 @@ const ROOT = path.resolve(__dirname, '..');
 // Carrega tots els mòduls de lògica i estat com al navegador
 require(path.join(ROOT, 'js/math/ast.js'));
 require(path.join(ROOT, 'js/math/generator.js'));
+require(path.join(ROOT, 'js/math/problems.js'));
 require(path.join(ROOT, 'js/math/hints.js'));
 require(path.join(ROOT, 'js/math/reasoning.js'));
 require(path.join(ROOT, 'js/themes.js'));
 require(path.join(ROOT, 'js/state/continuum.js'));
 require(path.join(ROOT, 'js/state/session.js'));
+require(path.join(ROOT, 'js/ui/confetti.js'));
 
-const { AST, Generator, Hints, Reasoning, Themes, Continuum, Session } = globalThis.OpComb;
+const { AST, Generator, Problems, Hints, Reasoning, Themes, Continuum, Session, Confetti } = globalThis.OpComb;
 
 console.log('1. Comprovant integritat d’index.html i peu de pàgina obligatori...');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -341,4 +343,107 @@ console.log('8. Comprovant enllaç preconfigurat docent (URL) i modes de raoname
   console.log(`   -> ${parenCount} reptes de parèntesis i ${errCount} de detecció d’errors validats!`);
 }
 
-console.log('TOTES LES PROVES DE V1 HAN PASSAT CORRECTAMENT!');
+console.log('9. Comprovant V2.1: mini-problemes contextualitzats, URL PDI i confeti (reduced-motion)...');
+{
+  const probConfigs = [
+    { course: '5e', themeId: 'cosmos', mode: 'problemes', exercisesPerChallenge: 3 },
+    { course: '6e', themeId: 'lab', mode: 'problemes', exercisesPerChallenge: 3 },
+    { course: 'custom', themeId: 'expedicio', mode: 'problemes', exercisesPerChallenge: 3, customOps: { mult_div: false, parentesis: true, potencies: false, arrels: false } },
+    { course: 'custom', themeId: 'codi', mode: 'problemes', exercisesPerChallenge: 3, customOps: { mult_div: true, parentesis: false, potencies: true, arrels: true } }
+  ];
+
+  let probTotal = 0;
+  for (const cfg of probConfigs) {
+    const challenges = Generator.getChallengesForConfig(cfg);
+    const seen = new Set();
+    for (const ch of challenges) {
+      for (let i = 0; i < 20; i++) {
+        const p = Problems.generateProblem(ch, seen);
+        assert(AST.validate(p.ast, 200), `Mini-problema invàlid a ${ch.level}: ${AST.toPlainString(p.ast)}`);
+        assert(typeof p.story === 'string' && p.story.length > 10, 'Enunciat massa curt');
+        assert(typeof p.question === 'string' && p.question.length > 5, 'Pregunta buida');
+        assert(typeof p.unit === 'string' && p.unit.length > 0, 'Unitat buida');
+        assert.strictEqual(p.options.length, 3, 'Calen 3 opcions');
+        const correctOpts = p.options.filter((o) => o.isCorrect);
+        assert.strictEqual(correctOpts.length, 1, 'Exactament 1 opció correcta');
+        assert.strictEqual(correctOpts[0].exprPlain, AST.toPlainString(p.ast), 'L’opció correcta ha de coincidir amb AST');
+        const uniqueExprs = new Set(p.options.map((o) => o.exprPlain));
+        assert.strictEqual(uniqueExprs.size, 3, 'Les 3 opcions han de ser diferents');
+
+        // Resol també la cascada completa del mini-problema
+        let cur = AST.assignIds(p.ast);
+        const directVal = AST.evaluate(cur);
+        let guard = 0;
+        while (cur.type !== 'num') {
+          guard++;
+          assert(guard < 20, 'Massa passos en cascada de mini-problema');
+          const validIds = AST.getValidNextIds(cur);
+          assert(validIds.size >= 1);
+          const nextId = Array.from(validIds)[0];
+          const info = AST.getOperationInfo(cur).byId.get(nextId);
+          cur = AST.replaceNode(cur, nextId, info.value);
+        }
+        assert.strictEqual(cur.value, directVal);
+        probTotal++;
+      }
+    }
+  }
+
+  for (const axis of ['jerarquia', 'parentesis', 'potencies', 'arrels', 'mult_div', 'sum_rest']) {
+    const targetedProbs = Problems.generateTargetedProblems(axis, { course: '6e' }, 3);
+    assert.strictEqual(targetedProbs.length, 3);
+    for (const tp of targetedProbs) {
+      assert(AST.validate(tp.ast, 200), `Targeted problem ${axis} invàlid`);
+      assert.strictEqual(tp.options.length, 3);
+    }
+  }
+
+  // Sessió en mode problemes + persistència + URL compartida + pdi=1
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k)
+  };
+  const pSess = Session.createSession({ course: '6e', themeId: 'cosmos', mode: 'problemes', exercisesPerChallenge: 4 });
+  assert.strictEqual(pSess.mode, 'problemes');
+  assert(pSess.currentExercise.problem && pSess.currentExercise.problem.solved === false);
+  assert.strictEqual(pSess.currentExercise.problem.options.length, 3);
+  Session.saveSession(pSess);
+  const pLoaded = Session.loadSession();
+  assert(pLoaded && pLoaded.mode === 'problemes' && pLoaded.currentExercise.problem.options.length === 3);
+
+  const adv = Session.advanceAfterExerciseComplete(pSess);
+  assert.strictEqual(adv.event, 'next_exercise');
+  assert(pSess.completedExercises[0].problemQuestion, 'S’ha de guardar problemQuestion a completedExercises');
+  assert(pSess.currentExercise.problem && pSess.currentExercise.problem.solved === false);
+
+  Session.startTargetedTraining(pSess, 'parentesis');
+  assert(pSess.currentExercise.problem && pSess.currentExercise.problem.options.length === 3);
+
+  const probUrl = Session.buildShareUrl('https://elcordones.github.io/operacions-combinades/', {
+    course: '6e',
+    themeId: 'lab',
+    mode: 'problemes',
+    exercisesPerChallenge: 4
+  });
+  const parsedProbUrl = Session.parseUrlConfig(new URL(probUrl).search);
+  assert.strictEqual(parsedProbUrl.mode, 'problemes');
+  assert.strictEqual(parsedProbUrl.exercisesPerChallenge, 4);
+  assert.strictEqual(parsedProbUrl.pdi, false);
+
+  const parsedPdiUrl = Session.parseUrlConfig('?curs=5e&mode=problemes&pdi=1');
+  assert(parsedPdiUrl && parsedPdiUrl.pdi === true && parsedPdiUrl.mode === 'problemes');
+  delete globalThis.localStorage;
+
+  // Confetti amb prefers-reduced-motion: reduce no ha de crear cap canvas
+  const prevMatchMedia = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: true });
+  const launched = Confetti.launch({ themeId: 'cosmos' });
+  assert.strictEqual(launched, false, 'Confetti ha de respectar prefers-reduced-motion: reduce');
+  globalThis.matchMedia = prevMatchMedia;
+
+  console.log(`   -> ${probTotal} mini-problemes validats i resolts en cascada + URL PDI + Confetti OK!`);
+}
+
+console.log('TOTES LES PROVES DE V1/V2.1 HAN PASSAT CORRECTAMENT!');

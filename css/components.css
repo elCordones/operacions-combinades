@@ -164,6 +164,13 @@
     background-color: var(--bg-subtle);
   }
 
+  #btn-toggle-pdi[aria-pressed='true'],
+  #btn-toggle-numpad[aria-pressed='true'] {
+    background-color: var(--accent-soft);
+    color: var(--accent-primary);
+    border-color: var(--accent-primary);
+  }
+
   /* Targetes i capçaleres */
   .card {
     min-inline-size: 0;
@@ -678,6 +685,136 @@
     gap: var(--space-2);
   }
 
+  .notebook-head-actions,
+  .pdi-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Mini-problemes contextualitzats */
+  .problem-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-elevated);
+    border: 2px solid var(--accent-primary);
+  }
+
+  .problem-box.is-solved {
+    border-width: 1px;
+    border-color: var(--border-default);
+    background-color: var(--bg-subtle);
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .problem-statement {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .problem-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .problem-tag {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--accent-primary);
+  }
+
+  .problem-story {
+    font-size: 1rem;
+    color: var(--text-primary);
+    line-height: 1.55;
+  }
+
+  .problem-question {
+    font-weight: 700;
+    font-size: 1.02rem;
+    color: var(--text-primary);
+  }
+
+  .problem-options-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .problem-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .problem-opt-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    border: 2px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 700;
+    text-align: start;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .problem-opt-btn:hover:not(:disabled) {
+    border-color: var(--accent-primary);
+    background-color: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+
+  .problem-opt-btn:focus-visible,
+  .numpad-key:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  .problem-opt-letter {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.9rem;
+    block-size: 1.9rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--accent-soft);
+    color: var(--accent-soft-text);
+    font-size: 0.88rem;
+    font-weight: 800;
+    flex: 0 0 auto;
+  }
+
+  .problem-opt-expr {
+    line-height: 1.3;
+  }
+
+  .problem-opt-btn.is-discarded {
+    opacity: 0.48;
+    border-style: dashed;
+    border-color: var(--border-default);
+    text-decoration: line-through;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
   .notebook-title {
     font-family: var(--font-display);
     font-size: 1.1rem;
@@ -873,17 +1010,91 @@
     line-height: 1.15;
   }
 
-  /* Barra de càlcul Micro-pas 2 */
+  /* Barra de càlcul Micro-pas 2 i Teclat numèric integrat */
   .calc-bar {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
     gap: var(--space-3);
     padding: var(--space-4);
     border-radius: var(--radius-md);
     background-color: var(--accent-soft);
     border: 1px solid var(--accent-primary);
+  }
+
+  .calc-bar-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .numpad-panel {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--border-default);
+  }
+
+  .numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    max-inline-size: 22rem;
+    inline-size: 100%;
+    margin-inline: auto;
+  }
+
+  .numpad-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.9rem;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    touch-action: manipulation;
+    user-select: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+  }
+
+  .numpad-key:hover:not(:disabled) {
+    border-color: var(--accent-primary);
+    background-color: var(--bg-elevated);
+  }
+
+  .numpad-key:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .numpad-key--action {
+    background-color: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+  }
+
+  .numpad-key--zero {
+    grid-column: span 3;
+  }
+
+  .numpad-key--submit {
+    grid-row: span 2;
+    background-color: var(--accent-primary);
+    color: var(--accent-contrast);
+    border-color: var(--accent-primary);
+    font-size: 1.4rem;
+  }
+
+  .numpad-key--submit:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--accent-contrast);
   }
 
   .calc-prompt {
@@ -1335,6 +1546,16 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
+  }
+
+  .history-problem-note {
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    margin-block-end: var(--space-1);
   }
 
   /* Diàlegs nadius <dialog> */
@@ -2022,5 +2243,106 @@
 
   .app-footer .footer-line2 a:hover {
     text-decoration: underline;
+  }
+
+  /* Celebració visual discreta (confeti al muntatge final) */
+  .confetti-canvas {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+    z-index: 55;
+  }
+
+  /* Mode Pissarra Digital (PDI): tipografia ampliada i vista neta d'aula */
+  :root[data-pdi='true'] .challenge-title {
+    font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+  }
+
+  :root[data-pdi='true'] .challenge-focus,
+  :root[data-pdi='true'] .notebook-title {
+    font-size: 1.2rem;
+  }
+
+  :root[data-pdi='true'] .step-badge {
+    font-size: 1.05rem;
+    padding: 0.35rem 0.95rem;
+  }
+
+  :root[data-pdi='true'] .active-expression,
+  :root[data-pdi='true'] .reasoning-expr-bar {
+    font-size: clamp(1.9rem, 4.2cqi, 2.75rem);
+    gap: 0.4rem;
+  }
+
+  :root[data-pdi='true'] .eq-prefix {
+    font-size: 2.2rem;
+  }
+
+  :root[data-pdi='true'] .op-btn,
+  :root[data-pdi='true'] .term-btn {
+    min-inline-size: 3.6rem;
+    min-block-size: 3.6rem;
+    padding: 0.35rem 0.8rem;
+    border-width: 3px;
+  }
+
+  :root[data-pdi='true'] .cascade-line,
+  :root[data-pdi='true'] .err-step-btn {
+    font-size: clamp(1.45rem, 2.6cqi, 1.9rem);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  :root[data-pdi='true'] .cascade-line-note {
+    font-size: 0.98rem;
+    padding: 0.2rem 0.65rem;
+  }
+
+  :root[data-pdi='true'] .notebook-helper {
+    font-size: 1.05rem;
+  }
+
+  :root[data-pdi='true'] .calc-prompt {
+    font-size: 1.4rem;
+  }
+
+  :root[data-pdi='true'] .calc-input {
+    inline-size: 8rem;
+    min-block-size: 3.25rem;
+    font-size: 1.65rem;
+  }
+
+  :root[data-pdi='true'] .numpad-grid {
+    max-inline-size: 27rem;
+    gap: var(--space-3);
+  }
+
+  :root[data-pdi='true'] .numpad-key {
+    min-block-size: 3.45rem;
+    font-size: 1.5rem;
+  }
+
+  :root[data-pdi='true'] .problem-story {
+    font-size: 1.25rem;
+  }
+
+  :root[data-pdi='true'] .problem-question {
+    font-size: 1.3rem;
+  }
+
+  :root[data-pdi='true'] .problem-opt-btn {
+    font-size: 1.35rem;
+    padding: var(--space-4);
+  }
+
+  :root[data-pdi='true'] .feedback-box {
+    font-size: 1.12rem;
+    padding: var(--space-4);
+  }
+
+  :root[data-pdi='true'] .feedback-text p,
+  :root[data-pdi='true'] .reason-choice-btn {
+    font-size: 1.1rem;
   }
 }

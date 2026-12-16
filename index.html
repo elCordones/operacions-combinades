@@ -20,33 +20,40 @@
       const m = localStorage.getItem('opcomb_v1_color_mode');
       document.documentElement.dataset.colorMode =
         m === 'light' || m === 'dark' || m === 'system' ? m : 'system';
+      const urlPdi = new URLSearchParams(location.search).get('pdi');
+      const storedPdi = localStorage.getItem('opcomb_v1_pdi');
+      const isPdi = urlPdi === '1' || urlPdi === 'true' || storedPdi === '1';
+      document.documentElement.dataset.pdi = isPdi ? 'true' : 'false';
     } catch (_e) {
       document.documentElement.dataset.colorMode = 'system';
+      document.documentElement.dataset.pdi = 'false';
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=1.3">
-  <link rel="stylesheet" href="css/layout.css?v=1.3">
-  <link rel="stylesheet" href="css/components.css?v=1.3">
-  <link rel="stylesheet" href="css/print.css?v=1.3" media="print">
+  <link rel="stylesheet" href="css/theme.css?v=1.4">
+  <link rel="stylesheet" href="css/layout.css?v=1.4">
+  <link rel="stylesheet" href="css/components.css?v=1.4">
+  <link rel="stylesheet" href="css/print.css?v=1.4" media="print">
 
-  <script defer src="js/math/ast.js?v=1.3"></script>
-  <script defer src="js/math/generator.js?v=1.3"></script>
-  <script defer src="js/math/hints.js?v=1.3"></script>
-  <script defer src="js/math/reasoning.js?v=1.3"></script>
-  <script defer src="js/themes.js?v=1.3"></script>
-  <script defer src="js/state/continuum.js?v=1.3"></script>
-  <script defer src="js/state/session.js?v=1.3"></script>
-  <script defer src="js/ui/sound.js?v=1.3"></script>
-  <script defer src="js/ui/continuumView.js?v=1.3"></script>
-  <script defer src="js/ui/setupView.js?v=1.3"></script>
-  <script defer src="js/ui/gameView.js?v=1.3"></script>
-  <script defer src="js/ui/reasoningView.js?v=1.3"></script>
-  <script defer src="js/ui/assemblyView.js?v=1.3"></script>
-  <script defer src="js/ui/reportView.js?v=1.3"></script>
-  <script defer src="js/main.js?v=1.3"></script>
+  <script defer src="js/math/ast.js?v=1.4"></script>
+  <script defer src="js/math/generator.js?v=1.4"></script>
+  <script defer src="js/math/problems.js?v=1.4"></script>
+  <script defer src="js/math/hints.js?v=1.4"></script>
+  <script defer src="js/math/reasoning.js?v=1.4"></script>
+  <script defer src="js/themes.js?v=1.4"></script>
+  <script defer src="js/state/continuum.js?v=1.4"></script>
+  <script defer src="js/state/session.js?v=1.4"></script>
+  <script defer src="js/ui/sound.js?v=1.4"></script>
+  <script defer src="js/ui/confetti.js?v=1.4"></script>
+  <script defer src="js/ui/continuumView.js?v=1.4"></script>
+  <script defer src="js/ui/setupView.js?v=1.4"></script>
+  <script defer src="js/ui/gameView.js?v=1.4"></script>
+  <script defer src="js/ui/reasoningView.js?v=1.4"></script>
+  <script defer src="js/ui/assemblyView.js?v=1.4"></script>
+  <script defer src="js/ui/reportView.js?v=1.4"></script>
+  <script defer src="js/main.js?v=1.4"></script>
 </head>
 <body>
   <a class="skip-link" href="#app-main">Salta al contingut principal</a>
@@ -96,6 +103,16 @@
             <span class="mode-label">Dispositiu</span>
           </button>
         </div>
+
+        <button type="button" id="btn-toggle-pdi" class="btn btn-ghost btn-sm" aria-pressed="false" aria-label="Activa o desactiva el mode Pissarra Digital" title="Mode Pissarra Digital (PDI)">
+          <span class="btn-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="13" rx="2"/>
+              <path d="M8 21h8M12 16v5M7 8h10M7 11.5h6"/>
+            </svg>
+          </span>
+          <span class="btn-label">Mode PDI</span>
+        </button>
 
         <button type="button" id="btn-open-guide" class="btn btn-ghost btn-sm" aria-label="Obre la guia de jerarquia">
           <span class="btn-icon" aria-hidden="true">
@@ -211,6 +228,12 @@
                 <span class="choice-desc">Resol operacions completes clicant la prioritat i calculant pas a pas fins al muntatge final.</span>
               </label>
               <label class="choice-card choice-card-compact">
+                <input type="radio" name="activityMode" value="problemes">
+                <span class="choice-badge">Situació</span>
+                <span class="choice-title">Mini-problemes d’aula</span>
+                <span class="choice-desc">Llegeix un problema breu, tria quina de les 3 expressions el resol i calcula-la en cascada.</span>
+              </label>
+              <label class="choice-card choice-card-compact">
                 <input type="radio" name="activityMode" value="parentesis">
                 <span class="choice-badge">( )</span>
                 <span class="choice-title">Col·loca els parèntesis</span>
@@ -310,7 +333,28 @@
           <div class="card notebook-card">
             <div class="notebook-head">
               <h2 class="notebook-title">Resolució pas a pas en cascada</h2>
-              <span id="step-instruction-badge" class="step-badge">Pas 1: Clica l’operació prioritària</span>
+              <div class="notebook-head-actions">
+                <div class="pdi-toolbar pdi-only" role="group" aria-label="Controls d’exemple per a Pissarra Digital">
+                  <button type="button" id="btn-pdi-reset-exercise" class="btn btn-ghost btn-sm" title="Torna al principi d’aquesta expressió">↺ Reinicia</button>
+                  <button type="button" id="btn-pdi-new-example" class="btn btn-secondary btn-sm" title="Genera un altre exemple del mateix nivell">🔄 Nou exemple</button>
+                </div>
+                <span id="step-instruction-badge" class="step-badge">Pas 1: Clica l’operació prioritària</span>
+              </div>
+            </div>
+
+            <div id="problem-context-box" class="problem-box" hidden>
+              <div class="problem-statement">
+                <div class="problem-header-row">
+                  <span class="problem-tag">📖 Situació d’aula</span>
+                  <span id="problem-solved-pill" class="pill pill-accent" hidden>✓ Expressió plantejada</span>
+                </div>
+                <p id="problem-story-text" class="problem-story"></p>
+                <p id="problem-question-text" class="problem-question"></p>
+              </div>
+              <div id="problem-options-wrap" class="problem-options-wrap">
+                <p class="field-label">Quina expressió combinada resol aquest problema?</p>
+                <div id="problem-options" class="problem-options" role="group" aria-label="Opcions d'expressió combinada"></div>
+              </div>
             </div>
 
             <div id="cascade-history" class="cascade-history" aria-label="Passos completats"></div>
@@ -322,11 +366,39 @@
             <p id="notebook-helper" class="notebook-helper">Clica el símbol (+, −, ×, ÷) o el bloc (aⁿ, √) que toca resoldre primer.</p>
 
             <form id="calc-step-form" class="calc-bar" hidden novalidate>
-              <label id="calc-prompt-label" for="calc-answer-input" class="calc-prompt"></label>
-              <div class="calc-controls">
-                <input id="calc-answer-input" type="number" inputmode="numeric" min="0" max="9999" step="1" class="calc-input" autocomplete="off" placeholder="?">
-                <button type="submit" class="btn btn-primary">Comprova</button>
-                <button type="button" id="btn-cancel-selection" class="btn btn-ghost btn-sm">Canvia operació</button>
+              <div class="calc-bar-main">
+                <label id="calc-prompt-label" for="calc-answer-input" class="calc-prompt"></label>
+                <div class="calc-controls">
+                  <input id="calc-answer-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="calc-input" autocomplete="off" placeholder="?">
+                  <button type="submit" class="btn btn-primary">Comprova</button>
+                  <button type="button" id="btn-toggle-numpad" class="btn btn-secondary btn-sm" aria-pressed="false" aria-controls="onscreen-numpad" title="Mostra o amaga el teclat numèric en pantalla">
+                    <span class="btn-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01M8 16h8"/>
+                      </svg>
+                    </span>
+                    <span id="numpad-toggle-label">Teclat</span>
+                  </button>
+                  <button type="button" id="btn-cancel-selection" class="btn btn-ghost btn-sm">Canvia operació</button>
+                </div>
+              </div>
+              <div id="onscreen-numpad" class="numpad-panel" role="group" aria-label="Teclat numèric en pantalla" hidden>
+                <div class="numpad-grid">
+                  <button type="button" class="numpad-key" data-numpad-digit="1">1</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="2">2</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="3">3</button>
+                  <button type="button" class="numpad-key numpad-key--action" data-numpad-action="backspace" aria-label="Esborra l’última xifra">⌫</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="4">4</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="5">5</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="6">6</button>
+                  <button type="button" class="numpad-key numpad-key--action" data-numpad-action="clear" aria-label="Esborra tot">C</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="7">7</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="8">8</button>
+                  <button type="button" class="numpad-key" data-numpad-digit="9">9</button>
+                  <button type="button" class="numpad-key numpad-key--submit" data-numpad-action="submit" aria-label="Comprova el resultat">✓</button>
+                  <button type="button" class="numpad-key numpad-key--zero" data-numpad-digit="0">0</button>
+                </div>
               </div>
             </form>
 
@@ -462,7 +534,13 @@
           <div class="card notebook-card">
             <div class="notebook-head">
               <h2 class="notebook-title">Activitat de raonament</h2>
-              <span id="reasoning-dots" class="exercise-dots" aria-live="polite"></span>
+              <div class="notebook-head-actions">
+                <div class="pdi-toolbar pdi-only" role="group" aria-label="Controls d’exemple per a Pissarra Digital">
+                  <button type="button" id="btn-pdi-reset-reasoning" class="btn btn-ghost btn-sm" title="Torna al principi d’aquest repte">↺ Reinicia</button>
+                  <button type="button" id="btn-pdi-new-reasoning" class="btn btn-secondary btn-sm" title="Genera un altre exemple de raonament">🔄 Nou exemple</button>
+                </div>
+                <span id="reasoning-dots" class="exercise-dots" aria-live="polite"></span>
+              </div>
             </div>
 
             <!-- Submode A: Col·loca els parèntesis -->

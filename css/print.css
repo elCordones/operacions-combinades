@@ -16,6 +16,7 @@
     #view-reasoning,
     #view-assembly,
     .continuum-drawer,
+    .confetti-canvas,
     dialog {
       display: none !important;
     }
@@ -25,7 +26,7 @@
     }
 
     .app-main {
-      max-inline-size: 100%;
+      max-inline-size: 100% !important;
       padding: 0;
     }
 

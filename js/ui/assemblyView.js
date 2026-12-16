@@ -219,6 +219,9 @@
         if (doneNow) {
           currentSession.assemblyCompleted = true;
           Sound.playTrophy();
+          if (OpComb.Confetti) {
+            OpComb.Confetti.launch({ themeId: theme.id });
+          }
           showFeedback('success', `${theme.assembly.finalName}!`, 'Has muntat totes les peces i repassat tots els graons de la jerarquia!');
         } else {
           Sound.playStepOk();
@@ -349,6 +352,7 @@
 
     function goToReport() {
       if (!currentSession) return;
+      if (OpComb.Confetti) OpComb.Confetti.stop();
       currentSession.view = 'report';
       Session.saveSession(currentSession);
       callbacks.onGoReport();

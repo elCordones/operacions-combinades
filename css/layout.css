@@ -99,6 +99,10 @@
     gap: var(--space-5);
   }
 
+  .pdi-only {
+    display: none !important;
+  }
+
   @media (min-width: 1024px) {
     .game-layout {
       grid-template-columns: minmax(0, 1fr) 340px;
@@ -117,6 +121,27 @@
     .report-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  :root[data-pdi='true'] .app-main {
+    max-inline-size: min(1540px, 98dvw);
+  }
+
+  :root[data-pdi='true'] .game-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-pdi='true'] .continuum-aside,
+  :root[data-pdi='true'] .trophy-strip-card {
+    display: none !important;
+  }
+
+  :root[data-pdi='true'] .mobile-only {
+    display: inline-flex !important;
+  }
+
+  :root[data-pdi='true'] .pdi-only {
+    display: inline-flex !important;
   }
 
   @media (prefers-reduced-motion: reduce) {

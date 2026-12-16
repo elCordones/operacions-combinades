@@ -36,6 +36,7 @@
     const viewAssembly = document.getElementById('view-assembly');
     const viewReport = document.getElementById('view-report');
     const btnGoSetup = document.getElementById('btn-go-setup');
+    const btnTogglePdi = document.getElementById('btn-toggle-pdi');
     const btnOpenGuide = document.getElementById('btn-open-guide');
     const guideDialog = document.getElementById('guide-dialog');
     const btnToggleSound = document.getElementById('btn-toggle-sound');
@@ -46,6 +47,7 @@
     const drawer = document.getElementById('continuum-drawer');
     const colorModeBtns = document.querySelectorAll('.color-mode-btn[data-color-mode]');
     const COLOR_MODE_KEY = 'opcomb_v1_color_mode';
+    const PDI_KEY = 'opcomb_v1_pdi';
     const VALID_COLOR_MODES = new Set(['light', 'dark', 'system']);
 
     const SVG_SOUND_ON =
@@ -96,6 +98,7 @@
       viewReport.hidden = viewName !== 'report';
       btnGoSetup.hidden = viewName === 'setup';
       if (drawer && drawer.open) drawer.close();
+      if (OpComb.Confetti) OpComb.Confetti.stop();
     }
 
     function getHeadingForView(viewName) {
@@ -215,6 +218,33 @@
       }
     });
 
+    function applyPdiMode(enabled, persist) {
+      const isPdi = Boolean(enabled);
+      document.documentElement.dataset.pdi = isPdi ? 'true' : 'false';
+      if (btnTogglePdi) {
+        btnTogglePdi.setAttribute('aria-pressed', isPdi ? 'true' : 'false');
+      }
+      if (persist) {
+        try {
+          if (global.localStorage) {
+            global.localStorage.setItem(PDI_KEY, isPdi ? '1' : '0');
+          }
+        } catch (_e) {
+          // Ignora
+        }
+      }
+      if (gameView && gameView.syncPdiState) {
+        gameView.syncPdiState(isPdi);
+      }
+    }
+
+    if (btnTogglePdi) {
+      btnTogglePdi.addEventListener('click', () => {
+        const nextPdi = document.documentElement.dataset.pdi !== 'true';
+        applyPdiMode(nextPdi, true);
+      });
+    }
+
     btnGoSetup.addEventListener('click', () => {
       setupView.refreshResumeBanner(Session.loadSession());
       navigateTo('setup');
@@ -242,19 +272,24 @@
     });
 
     let initialColorMode = document.documentElement.dataset.colorMode;
+    let initialPdi = document.documentElement.dataset.pdi === 'true';
     try {
       const storedMode = global.localStorage && global.localStorage.getItem(COLOR_MODE_KEY);
       if (VALID_COLOR_MODES.has(storedMode)) initialColorMode = storedMode;
+      const storedPdi = global.localStorage && global.localStorage.getItem(PDI_KEY);
+      if (storedPdi === '1' || storedPdi === '0') initialPdi = storedPdi === '1';
     } catch (_e) {
       // Ignora
     }
 
     applyColorMode(initialColorMode, false);
+    applyPdiMode(initialPdi, false);
     syncSoundButton();
     setupView.refreshResumeBanner(Session.loadSession());
 
     const urlConfig = Session.parseUrlConfig(global.location && global.location.search);
     if (urlConfig) {
+      if (urlConfig.pdi) applyPdiMode(true, false);
       setupView.applyConfig(urlConfig, true);
       if (urlConfig.auto) {
         startSessionFromConfig(urlConfig);

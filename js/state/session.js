@@ -10,7 +10,7 @@
   const STORAGE_KEY = 'opcomb_v1_session';
   const VALID_COURSES = new Set(['5e', '6e', 'custom']);
   const VALID_THEMES = new Set(['cosmos', 'lab', 'expedicio', 'codi', 'classic']);
-  const VALID_MODES = new Set(['cascada', 'parentesis', 'error']);
+  const VALID_MODES = new Set(['cascada', 'problemes', 'parentesis', 'error']);
 
   function normalizeConfig(config) {
     const course = VALID_COURSES.has(config && config.course) ? config.course : '6e';
@@ -48,7 +48,7 @@
   function parseUrlConfig(searchStr) {
     if (!searchStr || typeof searchStr !== 'string') return null;
     const params = new URLSearchParams(searchStr);
-    const hasAny = ['curs', 'tema', 'ex', 'mode', 'ops', 'auto'].some((k) => params.has(k));
+    const hasAny = ['curs', 'tema', 'ex', 'mode', 'ops', 'auto', 'pdi'].some((k) => params.has(k));
     if (!hasAny) return null;
 
     const rawCourse = params.get('curs');
@@ -91,6 +91,7 @@
       customOps
     });
     cfg.auto = params.get('auto') === '1' || params.get('auto') === 'true';
+    cfg.pdi = params.get('pdi') === '1' || params.get('pdi') === 'true';
     return cfg;
   }
 
@@ -103,7 +104,8 @@
     url.searchParams.set('tema', cfg.themeId);
     if (cfg.mode !== 'cascada') {
       url.searchParams.set('mode', cfg.mode);
-    } else {
+    }
+    if (cfg.mode === 'cascada' || cfg.mode === 'problemes') {
       url.searchParams.set('ex', String(cfg.exercisesPerChallenge));
     }
     if (cfg.course === 'custom') {
@@ -154,7 +156,7 @@
     return hasMissingIds(ast) ? AST.assignIds(ast) : AST.clone(ast);
   }
 
-  function createExerciseState(rawAst) {
+  function createExerciseState(rawAst, problemMeta) {
     const ast = ensureIds(rawAst);
     return {
       initialAst: ast,
@@ -164,30 +166,54 @@
       selectedNodeId: null,
       hadErrorInCurrentStep: false,
       hierarchyScoredThisStep: false,
-      hadAnyHint: false
+      hadAnyHint: false,
+      problem: problemMeta
+        ? Object.assign(
+            {
+              solved: false,
+              discardedIndices: []
+            },
+            problemMeta
+          )
+        : null
     };
+  }
+
+  function generateExerciseStateForChallenge(sessionMode, challengeDef, seenSet) {
+    if (sessionMode === 'problemes' && OpComb.Problems) {
+      const prob = OpComb.Problems.generateProblem(challengeDef, seenSet);
+      return createExerciseState(prob.ast, {
+        story: prob.story,
+        question: prob.question,
+        unit: prob.unit,
+        options: prob.options
+      });
+    }
+    const ast = Generator.generateExercise(challengeDef, seenSet);
+    return createExerciseState(ast, null);
   }
 
   function createSession(config) {
     const normalizedConfig = normalizeConfig(config);
+    const sessionMode = normalizedConfig.mode === 'problemes' ? 'problemes' : 'cascada';
 
     const challenges = Generator.getChallengesForConfig(normalizedConfig);
     const activeAxes = getActiveAxesForConfig(normalizedConfig);
     const seen = [];
     const seenSet = new Set();
-    const firstAst = Generator.generateExercise(challenges[0], seenSet);
+    const firstExercise = generateExerciseStateForChallenge(sessionMode, challenges[0], seenSet);
     seen.push(...seenSet);
 
     return {
       version: 1,
       view: 'game',
-      mode: 'cascada',
+      mode: sessionMode,
       config: normalizedConfig,
       challenges,
       currentChallengeIdx: 0,
       currentExerciseIdx: 0,
       seenExpressions: seen,
-      currentExercise: createExerciseState(firstAst),
+      currentExercise: firstExercise,
       trophies: [],
       completedExercises: [],
       errorLog: [],
@@ -249,16 +275,35 @@
   }
 
   function startTargetedTraining(session, axis) {
-    const exercises = Generator.generateTargetedExercises(axis, session.config, 3);
-    const firstAst = exercises[0];
     session.view = 'game';
-    session.targeted = {
-      active: true,
-      axis,
-      exercises,
-      index: 0
-    };
-    session.currentExercise = createExerciseState(firstAst);
+    if (session.mode === 'problemes' && OpComb.Problems) {
+      const problems = OpComb.Problems.generateTargetedProblems(axis, session.config, 3);
+      session.targeted = {
+        active: true,
+        axis,
+        exercises: problems.map((p) => p.ast),
+        problems,
+        index: 0
+      };
+      const firstProb = problems[0];
+      session.currentExercise = createExerciseState(firstProb.ast, {
+        story: firstProb.story,
+        question: firstProb.question,
+        unit: firstProb.unit,
+        options: firstProb.options
+      });
+    } else {
+      const exercises = Generator.generateTargetedExercises(axis, session.config, 3);
+      const firstAst = exercises[0];
+      session.targeted = {
+        active: true,
+        axis,
+        exercises,
+        problems: null,
+        index: 0
+      };
+      session.currentExercise = createExerciseState(firstAst, null);
+    }
     saveSession(session);
     return session;
   }
@@ -276,7 +321,10 @@
       finalValue: AST.evaluate(ex.currentAst),
       steps: ex.steps.slice(),
       hadAnyHint: ex.hadAnyHint,
-      targeted: isTargeted
+      targeted: isTargeted,
+      problemStory: ex.problem ? ex.problem.story : null,
+      problemQuestion: ex.problem ? ex.problem.question : null,
+      problemUnit: ex.problem ? ex.problem.unit : null
     });
 
     if (isTargeted) {
@@ -288,8 +336,18 @@
         return { event: 'targeted_done' };
       }
       session.targeted.index = nextIdx;
-      const nextAst = session.targeted.exercises[nextIdx];
-      session.currentExercise = createExerciseState(nextAst);
+      const nextProb = session.targeted.problems && session.targeted.problems[nextIdx];
+      if (nextProb) {
+        session.currentExercise = createExerciseState(nextProb.ast, {
+          story: nextProb.story,
+          question: nextProb.question,
+          unit: nextProb.unit,
+          options: nextProb.options
+        });
+      } else {
+        const nextAst = session.targeted.exercises[nextIdx];
+        session.currentExercise = createExerciseState(nextAst, null);
+      }
       saveSession(session);
       return { event: 'next_exercise' };
     }
@@ -298,9 +356,12 @@
     if (nextExIdx < session.config.exercisesPerChallenge) {
       session.currentExerciseIdx = nextExIdx;
       const seenSet = new Set(session.seenExpressions || []);
-      const nextAst = Generator.generateExercise(session.challenges[session.currentChallengeIdx], seenSet);
+      session.currentExercise = generateExerciseStateForChallenge(
+        session.mode,
+        session.challenges[session.currentChallengeIdx],
+        seenSet
+      );
       session.seenExpressions = Array.from(seenSet);
-      session.currentExercise = createExerciseState(nextAst);
       saveSession(session);
       return { event: 'next_exercise' };
     }
@@ -321,9 +382,12 @@
     session.currentChallengeIdx = nextChIdx;
     session.currentExerciseIdx = 0;
     const seenSet = new Set(session.seenExpressions || []);
-    const nextAst = Generator.generateExercise(session.challenges[nextChIdx], seenSet);
+    session.currentExercise = generateExerciseStateForChallenge(
+      session.mode,
+      session.challenges[nextChIdx],
+      seenSet
+    );
     session.seenExpressions = Array.from(seenSet);
-    session.currentExercise = createExerciseState(nextAst);
     saveSession(session);
     return { event: 'challenge_done', trophyIdx: earnedIdx };
   }
@@ -360,6 +424,14 @@
         if (parsed.currentExercise.hierarchyScoredThisStep === undefined) {
           parsed.currentExercise.hierarchyScoredThisStep = false;
         }
+        if (parsed.currentExercise.problem) {
+          parsed.currentExercise.problem.solved = Boolean(parsed.currentExercise.problem.solved);
+          if (!Array.isArray(parsed.currentExercise.problem.discardedIndices)) {
+            parsed.currentExercise.problem.discardedIndices = [];
+          }
+        } else {
+          parsed.currentExercise.problem = null;
+        }
       }
       parsed.assemblyCompleted = Boolean(parsed.assemblyCompleted);
       parsed.assemblyPlaced = Array.isArray(parsed.assemblyPlaced) ? parsed.assemblyPlaced : [];
@@ -388,6 +460,8 @@
     normalizeConfig,
     parseUrlConfig,
     buildShareUrl,
+    createExerciseState,
+    generateExerciseStateForChallenge,
     createSession,
     createReasoningSession,
     startTargetedTraining,

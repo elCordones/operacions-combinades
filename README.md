@@ -9,7 +9,7 @@
 
   <p>
     <a href="https://elcordones.github.io/operacions-combinades/"><img src="https://img.shields.io/badge/Demo-GitHub%20Pages-0369a1?style=flat-square&logo=githubpages&logoColor=white" alt="Demo GitHub Pages"></a>
-    <img src="https://img.shields.io/badge/Versi%C3%B3-2.0-0ea5e9?style=flat-square" alt="Versió 2.0">
+    <img src="https://img.shields.io/badge/Versi%C3%B3-2.1-0ea5e9?style=flat-square" alt="Versió 2.1">
     <img src="https://img.shields.io/badge/Privacitat-100%25%20Local-10b981?style=flat-square" alt="100% Local Client-Side">
     <a href="LICENSE"><img src="https://img.shields.io/badge/Codi-AGPL%20v3-f97316?style=flat-square&logo=gnu&logoColor=white" alt="Llicència codi AGPL v3"></a>
     <a href="https://creativecommons.org/licenses/by-sa/4.0/"><img src="https://img.shields.io/badge/Continguts-CC%20BY--SA%204.0-64748b?style=flat-square&logo=creativecommons&logoColor=white" alt="CC BY-SA 4.0"></a>
@@ -75,12 +75,16 @@
 
 ## ✨ Funcionalitats principals
 
-* **3 modalitats d'activitat competencial:**
+* **4 modalitats d'activitat competencial:**
   * **Resolució en cascada guiada (2 micro-passos):** Primer tria l'operació prioritària i després calcula el resultat parcial fins a reduir tota l'expressió.
+  * **Mini-problemes d'aula:** Llegeix una situació breu, tria quina de les 3 expressions combinades la planteja bé (amb pistes formatives per a cada distractor) i resol-la pas a pas en cascada.
   * **Col·loca els parèntesis:** Raonament invers per fer que una expressió arribi a un valor objectiu.
   * **Detecta l'error:** Anàlisi crítica d'una resolució simulada per identificar en quin pas s'ha trencat la jerarquia.
+* **Pensada per a tauletes i Pissarra Digital (PDI):**
+  * **Mode PDI** activable des de la barra superior (o amb `?pdi=1`): tipografia ampliada, vista neta d'1 columna, Contínuum accessible en modal i botons docents *«Reinicia»* i *«Nou exemple»*.
+  * **Teclat numèric integrat en pantalla** al càlcul parcial (automàtic en tauleta/PDI o activable amb un clic), evitant que el teclat virtual del sistema tapi l'expressió.
 * **Progressió adaptada (5è, 6è i Personalitzat):** Invariants estrictes de Primària (nombres naturals $\ge 0$, divisions i arrels quadrades sempre exactes fins a $\sqrt{144}$ i càlcul mental controlat).
-* **5 temàtiques + Muntatge final interactiu:** *Missió Cosmos*, *El Gran Laboratori*, *Expedició Perduda*, *Mestre del Codi* i **Mode Clàssic (DUA)** de baix estímul visual, amb trofeus desbloquejables i trencaclosques final.
+* **5 temàtiques + Muntatge final interactiu:** *Missió Cosmos*, *El Gran Laboratori*, *Expedició Perduda*, *Mestre del Codi* i **Mode Clàssic (DUA)** de baix estímul visual, amb trofeus desbloquejables, trencaclosques final i celebració discreta respectuosa amb `prefers-reduced-motion`.
 * **Contínuum de Coneixement en 6 eixos (sense notes punitives):** Seguiment viu amb mitjana mòbil ponderada (*Ordre i jerarquia*, *Parèntesis*, *Potències*, *Arrels*, *Multiplicacions/Divisions* i *Sumes/Restes*) i botó d'**Entrenament Dirigit** cap a l'eix més feble.
 * **Enllaç preconfigurat per al docent:** Botó *«Copiar enllaç per a la classe»* per compartir una sessió exacta a Google Classroom o Moodle sense configuració prèvia de l'alumnat.
 * **Informe formatiu imprimible en PDF** (`@media print` net en mode clar), **Guia ràpida DUA** i **Mode Clar / Fosc / Dispositiu 🌓**.
@@ -121,12 +125,12 @@ operacions-combinades/
 │   ├── components.css          # Targetes, cascada interactiva, contínuum i trofeus
 │   └── print.css               # Estils nets d'impressió / PDF en mode clar
 ├── js/
-│   ├── math/                   # Motor AST, generador amb invariants, pistes i raonament
+│   ├── math/                   # Motor AST, generador, mini-problemes, pistes i raonament
 │   ├── state/                  # Contínuum en 6 eixos, sessió i paràmetres URL
-│   ├── ui/                     # Vistes (setup, cascada, raonament, muntatge, informe, so)
+│   ├── ui/                     # Vistes (setup, cascada/teclat, raonament, muntatge, confeti, informe, so)
 │   ├── themes.js               # 5 temàtiques, narratives i trofeus SVG
-│   └── main.js                 # Enrutament i coordinació general
-├── tests/verify-v1.js          # Bateria automatitzada (1.800+ exercicis validats)
+│   └── main.js                 # Enrutament, Mode PDI i coordinació general
+├── tests/verify-v1.js          # Bateria automatitzada (2.100+ exercicis validats)
 ├── LICENSE                     # Llicència completa GNU AGPL v3
 └── docs/screenshots/           # Captures adaptatives clar/fosc
 ```
@@ -142,9 +146,10 @@ Pots construir enllaços directes per a Google Classroom o compartir-los des del
 | :--- | :--- | :--- |
 | `curs` | `5e`, `6e`, `personalitzat` | `curs=6e` |
 | `tema` | `cosmos`, `laboratori`, `expedicio`, `codi`, `classic` | `tema=cosmos` |
-| `mode` | `cascada`, `parentesis`, `error` | `mode=parentesis` |
-| `ex` | `3`, `4`, `5` (exercicis per repte) | `ex=3` |
+| `mode` | `cascada`, `problemes`, `parentesis`, `error` | `mode=problemes` |
+| `ex` | `3`, `4`, `5` (exercicis per repte en `cascada` i `problemes`) | `ex=3` |
 | `ops` | `md`, `par`, `pot`, `arr` (separats per comes en `personalitzat`) | `ops=md,par,pot` |
+| `pdi` | `1` (activa el Mode Pissarra Digital en obrir l'enllaç) | `pdi=1` |
 | `auto` | `1` (inicia directament la partida sense passar per la pantalla inicial) | `auto=1` |
 
 Exemple complet: `https://elcordones.github.io/operacions-combinades/?curs=6e&tema=cosmos&mode=cascada&auto=1`

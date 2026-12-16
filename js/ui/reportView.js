@@ -8,6 +8,14 @@
   const ContinuumView = OpComb.ContinuumView;
   const Session = OpComb.Session;
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function init(callbacks) {
     const themePill = document.getElementById('report-theme-pill');
     const subtitleEl = document.getElementById('report-subtitle');
@@ -145,15 +153,20 @@
                   `<div class="history-step-row"><span>${sIdx === 0 ? '' : '= '}${st.expr}</span><span class="cascade-line-note">${st.opText} = ${st.result}</span></div>`
               )
               .join('');
+            const problemRowHtml = ex.problemQuestion
+              ? `<div class="history-problem-note">📖 ${escapeHtml(ex.problemStory ? ex.problemStory + ' ' : '')}<strong>${escapeHtml(ex.problemQuestion)}</strong></div>`
+              : '';
+            const unitSuffix = ex.problemUnit ? ` ${escapeHtml(ex.problemUnit)}` : '';
             return (
               `<details class="history-item"${ex.hadAnyHint ? ' open' : ''}>` +
                 `<summary>` +
-                  `<span>#${idx + 1} · ${ex.initialExpr} = ${ex.finalValue}</span>` +
+                  `<span>#${idx + 1} · ${ex.initialExpr} = ${ex.finalValue}${unitSuffix}</span>` +
                   badge +
                 '</summary>' +
                 '<div class="history-steps">' +
+                  problemRowHtml +
                   stepsHtml +
-                  `<div><strong>= ${ex.finalValue}</strong></div>` +
+                  `<div><strong>= ${ex.finalValue}${unitSuffix}</strong></div>` +
                 '</div>' +
               '</details>'
             );
