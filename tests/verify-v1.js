@@ -14,14 +14,16 @@ require(path.join(ROOT, 'js/math/hints.js'));
 require(path.join(ROOT, 'js/math/reasoning.js'));
 require(path.join(ROOT, 'js/themes.js'));
 require(path.join(ROOT, 'js/state/continuum.js'));
+require(path.join(ROOT, 'js/state/album.js'));
 require(path.join(ROOT, 'js/state/session.js'));
+require(path.join(ROOT, 'js/ui/speech.js'));
 require(path.join(ROOT, 'js/ui/confetti.js'));
 
-const { AST, Generator, Problems, Hints, Reasoning, Themes, Continuum, Session, Confetti } = globalThis.OpComb;
+const { AST, Generator, Problems, Hints, Reasoning, Themes, Continuum, Album, Session, Speech, Confetti } = globalThis.OpComb;
 
 console.log('1. Comprovant integritat d’index.html i peu de pàgina obligatori...');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-assert(html.includes('Operacions Combinades v2.1'), 'Falta nom i versió al peu de pàgina');
+assert(html.includes('Operacions Combinades v3.0'), 'Falta nom i versió al peu de pàgina');
 assert(html.includes('© 2026 David Cordones'), 'Falta atribució obligatòria');
 assert(html.includes('AGPL v3') && html.includes('https://www.gnu.org/licenses/agpl-3.0.html'), 'Falta llicència AGPL v3');
 assert(html.includes('CC BY-SA 4.0') && html.includes('https://creativecommons.org/licenses/by-sa/4.0/'), 'Falta llicència CC BY-SA 4.0');
@@ -447,4 +449,145 @@ console.log('9. Comprovant V2.1: mini-problemes contextualitzats, URL PDI i conf
   console.log(`   -> ${probTotal} mini-problemes validats i resolts en cascada + URL PDI + Confetti OK!`);
 }
 
-console.log('TOTES LES PROVES DE V1/V2.1 HAN PASSAT CORRECTAMENT!');
+console.log('10. Comprovant V3.0: Lectura en veu alta (Speech), Àlbum de 5 elements i Exportació/Importació segura (.json)...');
+{
+  // 10A. Normalització matemàtica en català + mock Web Speech API
+  const spoken = Speech.normalizeMathForSpeech('💡 Recorda: 4² + √25 − 3³ ÷ 9 = 13 i ( )');
+  assert(spoken.includes('4 al quadrat'), '4² mal normalitzat: ' + spoken);
+  assert(spoken.includes('arrel quadrada de 25'), '√25 mal normalitzat: ' + spoken);
+  assert(spoken.includes('3 al cub'), '3³ mal normalitzat: ' + spoken);
+  assert(spoken.includes('dividit entre'), '÷ mal normalitzat: ' + spoken);
+  assert(spoken.includes('menys'), '− mal normalitzat: ' + spoken);
+  assert(spoken.includes('igual a'), '= mal normalitzat: ' + spoken);
+  assert(spoken.includes('parèntesis'), '( ) mal normalitzat: ' + spoken);
+  assert(!spoken.includes('💡'), 'No ha de deixar emojis decoratius');
+
+  // En Node sense speechSynthesis ha de fer no-op segur
+  assert.strictEqual(Speech.isSupported(), false);
+  assert.strictEqual(Speech.speak('Hola'), false);
+
+  // Mock Web Speech API
+  let lastUtter = null;
+  let cancelCount = 0;
+  globalThis.SpeechSynthesisUtterance = function (t) {
+    this.text = t;
+    this.lang = '';
+  };
+  globalThis.speechSynthesis = {
+    speaking: false,
+    getVoices: () => [{ lang: 'ca-ES', localService: true, name: 'Català' }],
+    speak: (u) => {
+      lastUtter = u;
+      globalThis.speechSynthesis.speaking = true;
+    },
+    cancel: () => {
+      cancelCount++;
+      globalThis.speechSynthesis.speaking = false;
+    }
+  };
+  assert.strictEqual(Speech.isSupported(), true);
+  const fakeBtn = {
+    dataset: {},
+    classList: { add: () => {}, remove: () => {} },
+    setAttribute: () => {},
+    querySelector: () => ({ textContent: 'Escolta' })
+  };
+  assert.strictEqual(Speech.speak('Primer 2 × 3', fakeBtn), true);
+  assert(lastUtter && lastUtter.lang === 'ca-ES' && lastUtter.text.includes('2 per 3'), 'Utterance ca-ES incorrecta');
+  // Segon clic al mateix botó mentre parla -> toggle stop()
+  assert.strictEqual(Speech.speak('Primer 2 × 3', fakeBtn), false);
+  assert(cancelCount >= 2, 'Toggle del mateix botó ha d’aturar la lectura');
+  delete globalThis.speechSynthesis;
+  delete globalThis.SpeechSynthesisUtterance;
+
+  // 10B. Àlbum dels 5 elements finals + persistència + fusió
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k)
+  };
+  Album.clearAlbum();
+  assert.strictEqual(Object.keys(Album.loadAlbum().unlocked).length, 0);
+
+  for (const tid of ['cosmos', 'lab', 'expedicio', 'codi', 'classic']) {
+    const res = Album.recordUnlock(tid, { course: '6e', mode: 'cascada' });
+    assert.strictEqual(res.isNewUnlock, true, `Ha de marcar ${tid} com a nou desbloqueig`);
+  }
+  const repeat = Album.recordUnlock('cosmos', { course: '5e', mode: 'problemes' });
+  assert.strictEqual(repeat.isNewUnlock, false);
+  assert.strictEqual(repeat.album.unlocked.cosmos.count, 2);
+  assert.strictEqual(repeat.totalUnlocked, 5);
+
+  // Sanejament de localStorage corrupte
+  globalThis.localStorage.setItem(Album.ALBUM_KEY, '{corrupt json');
+  assert.strictEqual(Object.keys(Album.loadAlbum().unlocked).length, 0);
+
+  // Fusió d'àlbum importat
+  Album.recordUnlock('cosmos', { course: '6e', mode: 'cascada' });
+  const merged = Album.mergeImportedAlbum({
+    version: 1,
+    unlocked: {
+      cosmos: { unlockedAt: '2026-01-01T10:00:00.000Z', course: '6e', mode: 'cascada', count: 4 },
+      codi: { unlockedAt: '2026-05-01T10:00:00.000Z', course: '6e', mode: 'problemes', count: 1 },
+      evil: { unlockedAt: '2026-05-01T10:00:00.000Z', count: 9 }
+    }
+  });
+  assert.strictEqual(merged.unlocked.cosmos.count, 4);
+  assert.strictEqual(merged.unlocked.cosmos.unlockedAt, '2026-01-01T10:00:00.000Z');
+  assert(merged.unlocked.codi && !merged.unlocked.evil, 'Només s’han d’acceptar temes de l’allowlist');
+
+  // 10C. Exportació i importació segura (.json) + àlies ?tema=laboratori
+  const labAlias = Session.parseUrlConfig('?curs=6e&tema=laboratori');
+  assert.strictEqual(labAlias.themeId, 'lab', 'L’àlies tema=laboratori ha de mapejar a lab');
+
+  const modesToRoundtrip = [
+    Session.createSession({ course: '6e', themeId: 'cosmos', mode: 'cascada', exercisesPerChallenge: 3 }),
+    Session.createSession({ course: '5e', themeId: 'lab', mode: 'problemes', exercisesPerChallenge: 3 }),
+    Session.createReasoningSession({ course: '6e', themeId: 'expedicio', mode: 'parentesis' }),
+    Session.createReasoningSession({ course: '6e', themeId: 'codi', mode: 'error' })
+  ];
+  for (const s of modesToRoundtrip) {
+    const payload = Session.exportBackupPayload(s, Album.loadAlbum());
+    const raw = JSON.stringify(payload);
+    assert(!raw.includes('student-print-name'), 'No ha d’exportar PII');
+    const imported = Session.parseImportedBackup(raw);
+    assert.strictEqual(imported.ok, true, `Roundtrip fallat per mode ${s.mode}: ${imported.error}`);
+    assert.strictEqual(imported.session.mode, s.mode);
+    assert.strictEqual(imported.session.config.themeId, s.config.themeId);
+    assert(imported.album && imported.album.unlocked.cosmos, 'Ha de preservar l’àlbum al backup');
+  }
+
+  // Backup només d'àlbum (session: null)
+  const albumOnlyRaw = JSON.stringify(Session.exportBackupPayload(null, Album.loadAlbum()));
+  const albumOnlyRes = Session.parseImportedBackup(albumOnlyRaw);
+  assert.strictEqual(albumOnlyRes.ok, true);
+  assert.strictEqual(albumOnlyRes.session, null);
+  assert(albumOnlyRes.album && albumOnlyRes.album.unlocked.codi);
+
+  // Casos d'abús i seguretat
+  assert.strictEqual(Session.parseImportedBackup('').ok, false, 'Fitxer buit rebutjat');
+  assert.strictEqual(Session.parseImportedBackup('{malformat').ok, false, 'JSON malformat rebutjat');
+  assert.strictEqual(Session.parseImportedBackup('x'.repeat(Session.MAX_IMPORT_BYTES + 10)).ok, false, 'Fitxer >512KB rebutjat');
+  assert.strictEqual(
+    Session.parseImportedBackup(JSON.stringify({ app: 'una-altra-app', session: {} })).ok,
+    false,
+    'App desconeguda rebutjada'
+  );
+  // Prototype pollution
+  const protoRaw = '{"app":"operacions-combinades","formatVersion":1,"__proto__":{"polluted":true},"album":{"version":1,"unlocked":{"__proto__":{"polluted":true},"cosmos":{"unlockedAt":"2026-12-28T00:00:00.000Z","count":1}}}}';
+  const protoRes = Session.parseImportedBackup(protoRaw);
+  assert.strictEqual(protoRes.ok, true);
+  assert.strictEqual(({}).polluted, undefined, 'Prototype pollution ha de quedar neutralitzada');
+
+  // AST manipulat (valor negatiu / tipus desconegut)
+  const badAstSess = Session.createSession({ course: '6e', themeId: 'cosmos', mode: 'cascada', exercisesPerChallenge: 3 });
+  badAstSess.currentExercise.currentAst = { type: 'num', value: -999 };
+  const badAstRes = Session.parseImportedBackup(JSON.stringify(Session.exportBackupPayload(badAstSess, null)));
+  assert.strictEqual(badAstRes.ok, false, 'AST invàlid ha de ser rebutjat en vista game');
+
+  delete globalThis.localStorage;
+  console.log('   -> Speech ca-ES + Àlbum 5 elements + Export/Import JSON segur (anti-pollution/AST) OK!');
+}
+
+console.log('TOTES LES PROVES DE V1/V2.1/V3.0 HAN PASSAT CORRECTAMENT!');

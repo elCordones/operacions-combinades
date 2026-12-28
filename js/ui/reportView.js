@@ -29,6 +29,7 @@
     const printNameInput = document.getElementById('student-print-name');
     const printDateStamp = document.getElementById('print-date-stamp');
     const btnPrint = document.getElementById('btn-print-report');
+    const btnExportReport = document.getElementById('btn-export-session-report');
     const btnNewSession = document.getElementById('btn-new-session');
     const metacogBtns = document.querySelectorAll('.metacog-btn');
     const metacogNote = document.getElementById('metacog-note');
@@ -100,8 +101,8 @@
         .map(
           (s) =>
             '<li class="diag-item">' +
-              `<strong>${s.label} (${s.stageLabel})</strong>` +
-              `<span>${s.text}</span>` +
+              `<strong>${escapeHtml(s.label)} (${escapeHtml(s.stageLabel)})</strong>` +
+              `<span>${escapeHtml(s.text)}</span>` +
             '</li>'
         )
         .join('');
@@ -117,9 +118,9 @@
           .map(
             (f) =>
               '<li class="diag-item">' +
-                `<strong>${f.title}</strong>` +
-                `<span>${f.tip}</span>` +
-                (f.example ? `<span class="diag-example">Exemple treballat: ${f.example}</span>` : '') +
+                `<strong>${escapeHtml(f.title)}</strong>` +
+                `<span>${escapeHtml(f.tip)}</span>` +
+                (f.example ? `<span class="diag-example">Exemple treballat: ${escapeHtml(f.example)}</span>` : '') +
               '</li>'
           )
           .join('');
@@ -150,7 +151,7 @@
             const stepsHtml = ex.steps
               .map(
                 (st, sIdx) =>
-                  `<div class="history-step-row"><span>${sIdx === 0 ? '' : '= '}${st.expr}</span><span class="cascade-line-note">${st.opText} = ${st.result}</span></div>`
+                  `<div class="history-step-row"><span>${sIdx === 0 ? '' : '= '}${escapeHtml(st.expr)}</span><span class="cascade-line-note">${escapeHtml(st.opText)} = ${escapeHtml(st.result)}</span></div>`
               )
               .join('');
             const problemRowHtml = ex.problemQuestion
@@ -160,13 +161,13 @@
             return (
               `<details class="history-item"${ex.hadAnyHint ? ' open' : ''}>` +
                 `<summary>` +
-                  `<span>#${idx + 1} · ${ex.initialExpr} = ${ex.finalValue}${unitSuffix}</span>` +
+                  `<span>#${idx + 1} · ${escapeHtml(ex.initialExpr)} = ${escapeHtml(ex.finalValue)}${unitSuffix}</span>` +
                   badge +
                 '</summary>' +
                 '<div class="history-steps">' +
                   problemRowHtml +
                   stepsHtml +
-                  `<div><strong>= ${ex.finalValue}${unitSuffix}</strong></div>` +
+                  `<div><strong>= ${escapeHtml(ex.finalValue)}${unitSuffix}</strong></div>` +
                 '</div>' +
               '</details>'
             );
@@ -205,6 +206,14 @@
       printDateStamp.textContent = new Date().toLocaleDateString('ca-ES');
       global.print();
     });
+
+    if (btnExportReport) {
+      btnExportReport.addEventListener('click', () => {
+        if (currentSession && callbacks.onExportSession) {
+          callbacks.onExportSession(currentSession);
+        }
+      });
+    }
 
     btnStartTargeted.addEventListener('click', () => {
       if (!currentSession) return;

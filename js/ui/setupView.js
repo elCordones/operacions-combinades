@@ -4,6 +4,15 @@
   const OpComb = (global.OpComb = global.OpComb || {});
   const Themes = OpComb.Themes;
   const Session = OpComb.Session;
+  const Album = OpComb.Album;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
   function init(callbacks) {
     const form = document.getElementById('setup-form');
@@ -14,9 +23,18 @@
     const resumeBanner = document.getElementById('resume-banner');
     const resumeSummary = document.getElementById('resume-summary');
     const btnResume = document.getElementById('btn-resume-session');
+    const btnExportSetup = document.getElementById('btn-export-session-setup');
     const btnDiscard = document.getElementById('btn-discard-session');
     const btnCopyShare = document.getElementById('btn-copy-share-link');
     const shareStatus = document.getElementById('share-link-status');
+    const albumGrid = document.getElementById('album-grid');
+    const albumProgressPill = document.getElementById('album-progress-pill');
+    const btnImportJson = document.getElementById('btn-import-json');
+    const inputImportJson = document.getElementById('input-import-json');
+    const btnExportAlbum = document.getElementById('btn-export-album-json');
+    const btnResetAlbum = document.getElementById('btn-reset-album');
+    const resetAlbumDialog = document.getElementById('reset-album-dialog');
+    const backupStatusMsg = document.getElementById('backup-status-msg');
 
     // Renderitza les 5 temàtiques
     const themes = Themes.getAllThemes();
@@ -165,10 +183,146 @@
       callbacks.onResume();
     });
 
+    if (btnExportSetup) {
+      btnExportSetup.addEventListener('click', () => {
+        if (callbacks.onExportSavedSession) {
+          callbacks.onExportSavedSession();
+        }
+      });
+    }
+
     btnDiscard.addEventListener('click', () => {
       callbacks.onDiscard();
       resumeBanner.hidden = true;
     });
+
+    function showBackupStatus(kind, message) {
+      if (!backupStatusMsg) return;
+      backupStatusMsg.hidden = false;
+      backupStatusMsg.className = 'backup-status ' + (kind === 'error' ? 'is-error' : 'is-ok');
+      backupStatusMsg.textContent = message;
+    }
+
+    function renderAlbum() {
+      if (!albumGrid || !Album) return;
+      const album = Album.loadAlbum();
+      const allThemes = Themes.getAllThemes();
+      let unlockedCount = 0;
+
+      albumGrid.innerHTML = allThemes
+        .map((theme) => {
+          const entry = album.unlocked && album.unlocked[theme.id];
+          const isUnlocked = Boolean(entry);
+          if (isUnlocked) unlockedCount += 1;
+          const finalName = theme.assembly ? theme.assembly.finalName : theme.name;
+          const finalSvg = theme.assembly ? theme.assembly.finalSvg : theme.iconSvg;
+          const statusLabel = isUnlocked
+            ? entry.count > 1
+              ? `✓ Desbloquejat (×${entry.count})`
+              : '✓ Desbloquejat'
+            : '🔒 Per descobrir';
+
+          return (
+            `<button type="button" class="album-item ${isUnlocked ? 'is-unlocked' : 'is-locked'}" role="listitem" data-album-theme="${escapeHtml(theme.id)}" title="Selecciona la temàtica ${escapeHtml(theme.name)}">` +
+              `<span class="album-item-art">${finalSvg}</span>` +
+              `<span class="album-item-name">${escapeHtml(finalName)}</span>` +
+              `<span class="album-item-theme">${escapeHtml(theme.name)}</span>` +
+              `<span class="album-item-status">${escapeHtml(statusLabel)}</span>` +
+            '</button>'
+          );
+        })
+        .join('');
+
+      if (albumProgressPill) {
+        albumProgressPill.textContent = `${unlockedCount} de ${allThemes.length} desbloquejats`;
+      }
+      if (btnExportAlbum) {
+        btnExportAlbum.hidden = unlockedCount === 0;
+      }
+      if (btnResetAlbum) {
+        btnResetAlbum.hidden = unlockedCount === 0;
+      }
+    }
+
+    if (albumGrid) {
+      albumGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('button.album-item[data-album-theme]');
+        if (!card) return;
+        const themeId = card.dataset.albumTheme;
+        const themeRadio = form.querySelector(`input[name="themeId"][value="${themeId}"]`);
+        if (themeRadio) {
+          themeRadio.checked = true;
+          document.documentElement.dataset.theme = themeId;
+          themeRadio.focus();
+        }
+      });
+    }
+
+    if (btnExportAlbum) {
+      btnExportAlbum.addEventListener('click', () => {
+        if (callbacks.onExportAlbum) {
+          callbacks.onExportAlbum();
+          showBackupStatus('ok', 'Àlbum exportat en format .json correctament!');
+        }
+      });
+    }
+
+    if (btnResetAlbum && resetAlbumDialog) {
+      btnResetAlbum.addEventListener('click', () => {
+        resetAlbumDialog.returnValue = '';
+        resetAlbumDialog.showModal();
+      });
+      resetAlbumDialog.addEventListener('close', () => {
+        const choice = resetAlbumDialog.returnValue;
+        resetAlbumDialog.returnValue = '';
+        if (choice === 'confirm' && Album) {
+          Album.clearAlbum();
+          renderAlbum();
+          showBackupStatus('ok', 'L’àlbum s’ha reiniciat en aquest dispositiu.');
+        }
+      });
+    }
+
+    if (btnImportJson && inputImportJson) {
+      btnImportJson.addEventListener('click', () => {
+        inputImportJson.click();
+      });
+
+      inputImportJson.addEventListener('change', async () => {
+        const file = inputImportJson.files && inputImportJson.files[0];
+        inputImportJson.value = '';
+        if (!file) return;
+
+        if (file.size > Session.MAX_IMPORT_BYTES) {
+          showBackupStatus('error', 'El fitxer és massa gran (màxim 512 KB).');
+          return;
+        }
+
+        try {
+          const text =
+            typeof file.text === 'function'
+              ? await file.text()
+              : await new Promise((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(String(reader.result || ''));
+                  reader.onerror = () => reject(new Error('Error de lectura'));
+                  reader.readAsText(file, 'utf-8');
+                });
+
+          const parsed = Session.parseImportedBackup(text);
+          if (!parsed.ok) {
+            showBackupStatus('error', parsed.error || 'No s’ha pogut importar aquest fitxer.');
+            return;
+          }
+
+          if (callbacks.onImportBackup) {
+            callbacks.onImportBackup(parsed, showBackupStatus);
+          }
+        } catch (_err) {
+          showBackupStatus('error', 'No s’ha pogut llegir el fitxer seleccionat.');
+        }
+      });
+    }
 
     function refreshResumeBanner(savedSession) {
       if (!savedSession) {
@@ -192,9 +346,12 @@
 
     syncCustomVisibility();
     syncExCountVisibility();
+    renderAlbum();
 
     return {
       refreshResumeBanner,
+      renderAlbum,
+      showBackupStatus,
       getCurrentConfig,
       applyConfig
     };

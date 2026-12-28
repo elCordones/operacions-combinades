@@ -5,6 +5,8 @@
   const Themes = OpComb.Themes;
   const Session = OpComb.Session;
   const Sound = OpComb.Sound;
+  const Album = OpComb.Album;
+  const Speech = OpComb.Speech;
 
   const MICRO_REVIEW_BY_LEVEL = {
     as_order: { badge: '+ −', clue: "Ordre d'esquerra a dreta" },
@@ -66,7 +68,9 @@
     const feedbackIcon = document.getElementById('assembly-feedback-icon');
     const feedbackTitle = document.getElementById('assembly-feedback-title');
     const feedbackMsg = document.getElementById('assembly-feedback-message');
+    const btnSpeakFeedback = document.getElementById('btn-speak-assembly-feedback');
     const completeCard = document.getElementById('assembly-complete-card');
+    const albumUnlockPill = document.getElementById('assembly-album-unlock-pill');
     const finalArtEl = document.getElementById('assembly-final-art');
     const finalNameEl = document.getElementById('assembly-final-name');
     const finalDescEl = document.getElementById('assembly-final-desc');
@@ -78,6 +82,17 @@
     let selectedPieceIdx = null;
     let dragState = null;
     let suppressNextClick = false;
+    let newlyUnlockedInThisSession = false;
+
+    if (btnSpeakFeedback) {
+      if (!Speech || !Speech.isSupported()) {
+        btnSpeakFeedback.hidden = true;
+      } else {
+        btnSpeakFeedback.addEventListener('click', () => {
+          Speech.speak(`${feedbackTitle.textContent}. ${feedbackMsg.textContent}`, btnSpeakFeedback);
+        });
+      }
+    }
 
     function showFeedback(kind, title, message) {
       feedbackBox.hidden = false;
@@ -86,6 +101,9 @@
       feedbackIcon.textContent = kind === 'success' ? '✅' : kind === 'hint' ? '💡' : '🧩';
       feedbackTitle.textContent = title;
       feedbackMsg.textContent = message;
+      if (Speech) {
+        Speech.maybeAutoSpeak(kind, title, message, btnSpeakFeedback);
+      }
     }
 
     function clearDragArtifacts() {
@@ -118,6 +136,7 @@
 
       if (isNewSession) {
         selectedPieceIdx = null;
+        newlyUnlockedInThisSession = false;
         feedbackBox.hidden = true;
       } else if (selectedPieceIdx !== null && placedSet.has(selectedPieceIdx)) {
         selectedPieceIdx = null;
@@ -171,9 +190,18 @@
       const pendingIndices = order.filter((idx) => idx < totalActive && !placedSet.has(idx));
 
       if (pendingIndices.length === 0 || session.assemblyCompleted) {
+        const wasCompleted = Boolean(session.assemblyCompleted);
         session.assemblyCompleted = true;
+        if (Album && (!wasCompleted || !Album.loadAlbum().unlocked[theme.id])) {
+          const res = Album.recordUnlock(theme.id, {
+            course: session.config.course,
+            mode: session.mode
+          });
+          if (res.isNewUnlock) newlyUnlockedInThisSession = true;
+        }
         trayCard.hidden = true;
         completeCard.hidden = false;
+        if (albumUnlockPill) albumUnlockPill.hidden = !newlyUnlockedInThisSession;
         finalArtEl.innerHTML = assembly.finalSvg;
         finalNameEl.textContent = assembly.finalName;
         finalDescEl.textContent = assembly.finalDesc;
@@ -218,6 +246,13 @@
         const doneNow = currentSession.assemblyPlaced.length >= currentSession.challenges.length;
         if (doneNow) {
           currentSession.assemblyCompleted = true;
+          if (Album) {
+            const unlockRes = Album.recordUnlock(theme.id, {
+              course: currentSession.config.course,
+              mode: currentSession.mode
+            });
+            if (unlockRes.isNewUnlock) newlyUnlockedInThisSession = true;
+          }
           Sound.playTrophy();
           if (OpComb.Confetti) {
             OpComb.Confetti.launch({ themeId: theme.id });

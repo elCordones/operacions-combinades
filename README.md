@@ -9,7 +9,7 @@
 
   <p>
     <a href="https://elcordones.github.io/operacions-combinades/"><img src="https://img.shields.io/badge/Demo-GitHub%20Pages-0369a1?style=flat-square&logo=githubpages&logoColor=white" alt="Demo GitHub Pages"></a>
-    <img src="https://img.shields.io/badge/Versi%C3%B3-2.1-0ea5e9?style=flat-square" alt="Versió 2.1">
+    <img src="https://img.shields.io/badge/Versi%C3%B3-3.0-0ea5e9?style=flat-square" alt="Versió 3.0">
     <img src="https://img.shields.io/badge/Privacitat-100%25%20Local-10b981?style=flat-square" alt="100% Local Client-Side">
     <a href="LICENSE"><img src="https://img.shields.io/badge/Codi-AGPL%20v3-f97316?style=flat-square&logo=gnu&logoColor=white" alt="Llicència codi AGPL v3"></a>
     <a href="https://creativecommons.org/licenses/by-sa/4.0/"><img src="https://img.shields.io/badge/Continguts-CC%20BY--SA%204.0-64748b?style=flat-square&logo=creativecommons&logoColor=white" alt="CC BY-SA 4.0"></a>
@@ -84,10 +84,11 @@
   * **Mode PDI** activable des de la barra superior (o amb `?pdi=1`): tipografia ampliada, vista neta d'1 columna, Contínuum accessible en modal i botons docents *«Reinicia»* i *«Nou exemple»*.
   * **Teclat numèric integrat en pantalla** al càlcul parcial (automàtic en tauleta/PDI o activable amb un clic), evitant que el teclat virtual del sistema tapi l'expressió.
 * **Progressió adaptada (5è, 6è i Personalitzat):** Invariants estrictes de Primària (nombres naturals $\ge 0$, divisions i arrels quadrades sempre exactes fins a $\sqrt{144}$ i càlcul mental controlat).
-* **5 temàtiques + Muntatge final interactiu:** *Missió Cosmos*, *El Gran Laboratori*, *Expedició Perduda*, *Mestre del Codi* i **Mode Clàssic (DUA)** de baix estímul visual, amb trofeus desbloquejables, trencaclosques final i celebració discreta respectuosa amb `prefers-reduced-motion`.
+* **5 temàtiques + Muntatge final i Àlbum col·leccionable:** *Missió Cosmos*, *El Gran Laboratori*, *Expedició Perduda*, *Mestre del Codi* i **Mode Clàssic (DUA)** de baix estímul visual, amb trofeus desbloquejables, trencaclosques final, celebració discreta respectuosa amb `prefers-reduced-motion` i **Àlbum persistent dels 5 elements finals** a la pantalla d'inici (*Nau*, *Fórmula*, *Temple*, *Robot*, *Piràmide*).
+* **Lectura en veu alta (DUA · `ca-ES`):** Botó opcional *«Escolta»* (`Web Speech API` en català amb normalització matemàtica natural de `4²`, `√25`, `×`, `÷`, `−` i `( )`) als enunciats de mini-problemes, pistes formatives i Guia ràpida de la piràmide (més opció de lectura automàtica de pistes).
 * **Contínuum de Coneixement en 6 eixos (sense notes punitives):** Seguiment viu amb mitjana mòbil ponderada (*Ordre i jerarquia*, *Parèntesis*, *Potències*, *Arrels*, *Multiplicacions/Divisions* i *Sumes/Restes*) i botó d'**Entrenament Dirigit** cap a l'eix més feble.
-* **Enllaç preconfigurat per al docent:** Botó *«Copiar enllaç per a la classe»* per compartir una sessió exacta a Google Classroom o Moodle sense configuració prèvia de l'alumnat.
-* **Informe formatiu imprimible en PDF** (`@media print` net en mode clar), **Guia ràpida DUA** i **Mode Clar / Fosc / Dispositiu 🌓**.
+* **Continuïtat entre Chromebooks (`.json`) i Enllaç docent:** Exportació i importació validada de sessió i àlbum en fitxer `.json` (100 % local i sense dades personals) i botó *«Copiar enllaç per a la classe»* per compartir sessions preconfigurades a Google Classroom o Moodle.
+* **Informe formatiu imprimible en PDF A4** (`@media print` compacte en mode clar amb síntesi executiva a la pàgina 1), **Guia ràpida DUA** i **Mode Clar / Fosc / Dispositiu 🌓**.
 
 ---
 
@@ -126,10 +127,10 @@ operacions-combinades/
 │   └── print.css               # Estils nets d'impressió / PDF en mode clar
 ├── js/
 │   ├── math/                   # Motor AST, generador, mini-problemes, pistes i raonament
-│   ├── state/                  # Contínuum en 6 eixos, sessió i paràmetres URL
-│   ├── ui/                     # Vistes (setup, cascada/teclat, raonament, muntatge, confeti, informe, so)
+│   ├── state/                  # Contínuum en 6 eixos, àlbum global (5 elements), sessió i JSON
+│   ├── ui/                     # Vistes (setup, cascada/teclat, raonament, muntatge, veu ca-ES, confeti, informe, so)
 │   ├── themes.js               # 5 temàtiques, narratives i trofeus SVG
-│   └── main.js                 # Enrutament, Mode PDI i coordinació general
+│   └── main.js                 # Enrutament, Mode PDI, guia DUA i coordinació general
 ├── tests/verify-v1.js          # Bateria automatitzada (2.100+ exercicis validats)
 ├── LICENSE                     # Llicència completa GNU AGPL v3
 └── docs/screenshots/           # Captures adaptatives clar/fosc
@@ -145,7 +146,7 @@ Pots construir enllaços directes per a Google Classroom o compartir-los des del
 | Paràmetre | Valors vàlids | Exemple |
 | :--- | :--- | :--- |
 | `curs` | `5e`, `6e`, `personalitzat` | `curs=6e` |
-| `tema` | `cosmos`, `laboratori`, `expedicio`, `codi`, `classic` | `tema=cosmos` |
+| `tema` | `cosmos`, `lab` (o `laboratori`), `expedicio`, `codi`, `classic` | `tema=cosmos` |
 | `mode` | `cascada`, `problemes`, `parentesis`, `error` | `mode=problemes` |
 | `ex` | `3`, `4`, `5` (exercicis per repte en `cascada` i `problemes`) | `ex=3` |
 | `ops` | `md`, `par`, `pot`, `arr` (separats per comes en `personalitzat`) | `ops=md,par,pot` |

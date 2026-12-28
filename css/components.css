@@ -2338,4 +2338,200 @@
   :root[data-pdi='true'] .reason-choice-btn {
     font-size: 1.1rem;
   }
+
+  /* V3.0: Prevenció scroll darrere modals natius (<dialog>) */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* V3.0: Botons compactes de lectura en veu alta (DUA ca-ES) */
+  .btn-xs {
+    min-block-size: 2rem;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .speech-btn {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    align-self: flex-start;
+    border-radius: var(--radius-pill);
+  }
+
+  .speech-btn.is-speaking {
+    background-color: var(--accent-primary);
+    color: var(--accent-contrast);
+    border-color: var(--accent-primary);
+  }
+
+  .guide-speech-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    margin-block-end: var(--space-3);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-default);
+  }
+
+  .guide-speech-bar .speech-btn {
+    margin-inline-start: 0;
+  }
+
+  .check-pill-sm {
+    min-block-size: 2.1rem;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  /* V3.0: Àlbum global dels 5 Elements Finals + Còpia .json */
+  .album-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .album-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: 0.2rem;
+  }
+
+  .album-title-row .card-title {
+    margin-block-end: 0;
+  }
+
+  .album-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .album-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.35rem;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-default);
+    background-color: var(--bg-elevated);
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .album-item:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .album-item:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  .album-item.is-unlocked {
+    border-color: var(--accent-primary);
+    background-color: var(--bg-surface);
+  }
+
+  .album-item.is-locked .album-item-art {
+    filter: grayscale(1) contrast(0.85);
+    opacity: 0.52;
+  }
+
+  .album-item-art {
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    display: block;
+  }
+
+  .album-item-art svg {
+    inline-size: 100%;
+    block-size: 100%;
+    display: block;
+  }
+
+  .album-item-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+
+  .album-item-theme {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .album-item-status {
+    margin-block-start: auto;
+    padding: 0.15rem 0.55rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.74rem;
+    font-weight: 700;
+    background-color: var(--bg-subtle);
+    color: var(--text-secondary);
+  }
+
+  .album-item.is-unlocked .album-item-status {
+    background-color: var(--success-bg);
+    color: var(--success-text);
+  }
+
+  .backup-toolbar {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--border-default);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .backup-hint {
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .backup-status {
+    font-size: 0.86rem;
+    font-weight: 600;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+  }
+
+  .backup-status.is-ok {
+    background-color: var(--success-bg);
+    border-color: var(--success-border);
+    color: var(--success-text);
+  }
+
+  .backup-status.is-error {
+    background-color: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn-text);
+  }
 }

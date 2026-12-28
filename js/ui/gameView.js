@@ -11,6 +11,7 @@
   const ContinuumView = OpComb.ContinuumView;
   const Session = OpComb.Session;
   const Sound = OpComb.Sound;
+  const Speech = OpComb.Speech;
 
   const NUMPAD_KEY = 'opcomb_v1_numpad';
 
@@ -44,6 +45,7 @@
     const btnCancelSel = document.getElementById('btn-cancel-selection');
     const problemBox = document.getElementById('problem-context-box');
     const problemSolvedPill = document.getElementById('problem-solved-pill');
+    const btnSpeakProblem = document.getElementById('btn-speak-problem');
     const problemStoryEl = document.getElementById('problem-story-text');
     const problemQuestionEl = document.getElementById('problem-question-text');
     const problemOptionsWrap = document.getElementById('problem-options-wrap');
@@ -54,6 +56,7 @@
     const feedbackIcon = document.getElementById('feedback-icon');
     const feedbackTitle = document.getElementById('feedback-title');
     const feedbackMessage = document.getElementById('feedback-message');
+    const btnSpeakFeedback = document.getElementById('btn-speak-game-feedback');
     const doneBar = document.getElementById('exercise-done-bar');
     const doneMessage = document.getElementById('done-message');
     const btnNextExercise = document.getElementById('btn-next-exercise');
@@ -104,16 +107,44 @@
 
     syncNumpadUi();
 
+    if (btnSpeakProblem) {
+      if (!Speech || !Speech.isSupported()) {
+        btnSpeakProblem.hidden = true;
+      } else {
+        btnSpeakProblem.addEventListener('click', () => {
+          const ex = currentSession && currentSession.currentExercise;
+          if (!ex || !ex.problem) return;
+          Speech.speak(`${ex.problem.story} ${ex.problem.question}`, btnSpeakProblem);
+        });
+      }
+    }
+
+    if (btnSpeakFeedback) {
+      if (!Speech || !Speech.isSupported()) {
+        btnSpeakFeedback.hidden = true;
+      } else {
+        btnSpeakFeedback.addEventListener('click', () => {
+          Speech.speak(`${feedbackTitle.textContent}. ${feedbackMessage.textContent}`, btnSpeakFeedback);
+        });
+      }
+    }
+
     function showFeedback(kind, title, message) {
       feedbackBox.hidden = false;
       feedbackBox.className = 'feedback-box ' + (kind === 'success' ? 'is-success' : 'is-hint');
       feedbackIcon.textContent = kind === 'success' ? '✅' : '💡';
       feedbackTitle.textContent = title;
       feedbackMessage.textContent = message;
+      if (Speech) {
+        Speech.maybeAutoSpeak(kind, title, message, btnSpeakFeedback);
+      }
     }
 
     function hideFeedback() {
       feedbackBox.hidden = true;
+      if (Speech && btnSpeakFeedback && Speech.isActiveButton(btnSpeakFeedback)) {
+        Speech.stop();
+      }
     }
 
     function renderTrophyStrip(session, theme) {
@@ -122,9 +153,9 @@
           const trophy = theme.trophies[idx] || theme.trophies[theme.trophies.length - 1];
           const earned = session.trophies.includes(idx);
           return (
-            `<div class="trophy-mini ${earned ? 'is-earned' : 'is-locked'}" title="${trophy.name}: ${trophy.desc}">` +
+            `<div class="trophy-mini ${earned ? 'is-earned' : 'is-locked'}" title="${escapeHtml(trophy.name)}: ${escapeHtml(trophy.desc)}">` +
               `<span class="trophy-mini-svg">${trophy.svg}</span>` +
-              `<span>${earned ? trophy.name : `Repte ${idx + 1}`}</span>` +
+              `<span>${earned ? escapeHtml(trophy.name) : `Repte ${idx + 1}`}</span>` +
             '</div>'
           );
         })
@@ -228,8 +259,8 @@
             (s, i) =>
               '<div class="cascade-line">' +
                 `<span class="eq-prefix" aria-hidden="true">${i === 0 ? '' : '='}</span>` +
-                `<span>${s.expr}</span>` +
-                `<span class="cascade-line-note">${s.opText} = ${s.result}</span>` +
+                `<span>${escapeHtml(s.expr)}</span>` +
+                `<span class="cascade-line-note">${escapeHtml(s.opText)} = ${escapeHtml(s.result)}</span>` +
               '</div>'
           )
           .join('');

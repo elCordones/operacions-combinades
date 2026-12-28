@@ -54,7 +54,8 @@
     const rawCourse = params.get('curs');
     const course = VALID_COURSES.has(rawCourse) ? rawCourse : '6e';
     const rawTheme = params.get('tema');
-    const themeId = VALID_THEMES.has(rawTheme) ? rawTheme : 'cosmos';
+    const normTheme = rawTheme === 'laboratori' ? 'lab' : rawTheme;
+    const themeId = VALID_THEMES.has(normTheme) ? normTheme : 'cosmos';
     const rawMode = params.get('mode');
     const mode = VALID_MODES.has(rawMode) ? rawMode : 'cascada';
     const rawEx = Number(params.get('ex'));
@@ -454,8 +455,470 @@
     }
   }
 
+  const MAX_IMPORT_BYTES = 512 * 1024;
+  const VALID_VIEWS = new Set(['game', 'reasoning', 'assembly', 'report']);
+  const VALID_OPS = new Set(['+', '-', '*', '/']);
+  const VALID_CONFIDENCE = new Set(['segur', 'proces', 'ajuda']);
+
+  function isPlainObject(v) {
+    return Boolean(v) && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+  }
+
+  function cleanStr(v, maxLen) {
+    return typeof v === 'string' ? v.slice(0, maxLen) : '';
+  }
+
+  function clampInt(v, min, max, fallback) {
+    return Number.isInteger(v) && v >= min && v <= max ? v : fallback;
+  }
+
+  function sanitizeAstNode(node, depth) {
+    if (!isPlainObject(node) || depth > 12) return null;
+    if (node.type === 'num') {
+      if (!Number.isInteger(node.value) || node.value < 0 || node.value > 200) return null;
+      return { type: 'num', value: node.value };
+    }
+    if (node.type === 'bin') {
+      if (!VALID_OPS.has(node.op)) return null;
+      const left = sanitizeAstNode(node.left, depth + 1);
+      const right = sanitizeAstNode(node.right, depth + 1);
+      if (!left || !right) return null;
+      return { type: 'bin', op: node.op, left, right };
+    }
+    if (node.type === 'pow') {
+      if (node.exp !== 2 && node.exp !== 3) return null;
+      const base = sanitizeAstNode(node.base, depth + 1);
+      if (!base) return null;
+      return { type: 'pow', base, exp: node.exp };
+    }
+    if (node.type === 'sqrt') {
+      const arg = sanitizeAstNode(node.arg, depth + 1);
+      if (!arg) return null;
+      return { type: 'sqrt', arg };
+    }
+    if (node.type === 'paren') {
+      const inner = sanitizeAstNode(node.inner, depth + 1);
+      if (!inner) return null;
+      return { type: 'paren', inner };
+    }
+    return null;
+  }
+
+  function sanitizeValidatedAst(rawNode) {
+    const clean = sanitizeAstNode(rawNode, 0);
+    if (!clean) return null;
+    if (!AST.validate(clean, 200)) return null;
+    return AST.assignIds(clean);
+  }
+
+  function sanitizeContinuum(rawCont, activeAxesSet) {
+    const clean = Continuum.createInitial(activeAxesSet);
+    if (!isPlainObject(rawCont)) return clean;
+    for (const meta of Continuum.AXES_META) {
+      if (!Object.prototype.hasOwnProperty.call(rawCont, meta.id)) continue;
+      const rawAxis = rawCont[meta.id];
+      if (!isPlainObject(rawAxis)) continue;
+      const recent = Array.isArray(rawAxis.recent)
+        ? rawAxis.recent.slice(-8).map((b) => Boolean(b))
+        : [];
+      const totalAttempts = clampInt(rawAxis.totalAttempts, 0, 10000, recent.length);
+      const totalCorrect = clampInt(rawAxis.totalCorrect, 0, totalAttempts, recent.filter(Boolean).length);
+      clean[meta.id] = {
+        recent,
+        totalAttempts,
+        totalCorrect,
+        active: typeof rawAxis.active === 'boolean' ? rawAxis.active : activeAxesSet.has(meta.id)
+      };
+    }
+    return clean;
+  }
+
+  function sanitizeExerciseSteps(rawSteps) {
+    if (!Array.isArray(rawSteps)) return [];
+    const out = [];
+    for (const st of rawSteps.slice(0, 25)) {
+      if (!isPlainObject(st)) continue;
+      out.push({
+        expr: cleanStr(st.expr, 180),
+        opText: cleanStr(st.opText, 120),
+        result: clampInt(st.result, -10000, 10000, 0),
+        hadHint: Boolean(st.hadHint)
+      });
+    }
+    return out;
+  }
+
+  function sanitizeProblemMeta(rawProb) {
+    if (!isPlainObject(rawProb)) return null;
+    const story = cleanStr(rawProb.story, 320);
+    const question = cleanStr(rawProb.question, 220);
+    const unit = cleanStr(rawProb.unit, 40);
+    const solved = Boolean(rawProb.solved);
+    const discardedIndices = Array.isArray(rawProb.discardedIndices)
+      ? Array.from(new Set(rawProb.discardedIndices.filter((n) => Number.isInteger(n) && n >= 0 && n <= 2)))
+      : [];
+    const options = [];
+    if (Array.isArray(rawProb.options)) {
+      for (const opt of rawProb.options.slice(0, 3)) {
+        if (!isPlainObject(opt)) continue;
+        options.push({
+          exprPlain: cleanStr(opt.exprPlain, 160),
+          isCorrect: Boolean(opt.isCorrect),
+          feedbackTitle: cleanStr(opt.feedbackTitle, 120),
+          feedbackMsg: cleanStr(opt.feedbackMsg, 260)
+        });
+      }
+    }
+    if (!solved && (options.length !== 3 || !options.some((o) => o.isCorrect))) {
+      return null;
+    }
+    return {
+      story,
+      question,
+      unit,
+      solved,
+      discardedIndices,
+      options
+    };
+  }
+
+  function sanitizeCurrentExercise(rawEx) {
+    if (!isPlainObject(rawEx)) return null;
+    const initialAst = sanitizeValidatedAst(rawEx.initialAst);
+    const currentAst = sanitizeValidatedAst(rawEx.currentAst);
+    if (!initialAst || !currentAst) return null;
+
+    let problem = null;
+    if (rawEx.problem !== null && rawEx.problem !== undefined) {
+      problem = sanitizeProblemMeta(rawEx.problem);
+      if (!problem) return null;
+    }
+
+    return {
+      initialAst,
+      currentAst,
+      initialExpr: AST.toPlainString(initialAst),
+      steps: sanitizeExerciseSteps(rawEx.steps),
+      selectedNodeId: null,
+      hadErrorInCurrentStep: Boolean(rawEx.hadErrorInCurrentStep),
+      hierarchyScoredThisStep: Boolean(rawEx.hierarchyScoredThisStep),
+      hadAnyHint: Boolean(rawEx.hadAnyHint),
+      problem
+    };
+  }
+
+  function sanitizeReasoningState(rawR, mode) {
+    if (!isPlainObject(rawR) || !Array.isArray(rawR.exercises) || rawR.exercises.length === 0) {
+      return null;
+    }
+    const cleanExercises = [];
+    for (const p of rawR.exercises.slice(0, 20)) {
+      if (!isPlainObject(p)) return null;
+      if (mode === 'parentesis') {
+        if (!Array.isArray(p.terms) || p.terms.length < 2 || p.terms.length > 8) return null;
+        if (!Array.isArray(p.ops) || p.ops.length !== p.terms.length - 1) return null;
+        if (!Number.isInteger(p.target) || p.target < 0 || p.target > 500) return null;
+        const terms = [];
+        for (const t of p.terms) {
+          if (!isPlainObject(t) || !Number.isInteger(t.value) || t.value < 0 || t.value > 200) return null;
+          terms.push({
+            label: cleanStr(t.label, 24) || String(t.value),
+            value: t.value
+          });
+        }
+        const ops = [];
+        for (const op of p.ops) {
+          if (!VALID_OPS.has(op)) return null;
+          ops.push(op);
+        }
+        cleanExercises.push({
+          kind: 'paren',
+          terms,
+          ops,
+          target: p.target,
+          exprPlain: cleanStr(p.exprPlain, 160),
+          solution: isPlainObject(p.solution)
+            ? {
+                start: clampInt(p.solution.start, 0, terms.length - 2, 0),
+                end: clampInt(p.solution.end, 1, terms.length - 1, 1)
+              }
+            : null,
+          hint: cleanStr(p.hint, 240)
+        });
+      } else {
+        if (!Array.isArray(p.buggySteps) || p.buggySteps.length === 0 || p.buggySteps.length > 10) return null;
+        if (!Array.isArray(p.options) || p.options.length < 2 || p.options.length > 5) return null;
+        if (!Array.isArray(p.correctSteps) || p.correctSteps.length === 0 || p.correctSteps.length > 10) return null;
+        const bugStepIdx = clampInt(p.bugStepIdx, 0, p.buggySteps.length - 1, -1);
+        if (bugStepIdx < 0) return null;
+        const buggySteps = p.buggySteps.map((s) => ({
+          expr: isPlainObject(s) ? cleanStr(s.expr, 160) : '',
+          note: isPlainObject(s) ? cleanStr(s.note, 140) : ''
+        }));
+        const correctSteps = p.correctSteps.map((s) => ({
+          expr: isPlainObject(s) ? cleanStr(s.expr, 160) : '',
+          note: isPlainObject(s) ? cleanStr(s.note, 140) : ''
+        }));
+        const options = p.options.map((o) => ({
+          text: isPlainObject(o) ? cleanStr(o.text, 220) : '',
+          isCorrect: isPlainObject(o) ? Boolean(o.isCorrect) : false
+        }));
+        if (!options.some((o) => o.isCorrect)) return null;
+        cleanExercises.push({
+          kind: 'error',
+          initialExpr: cleanStr(p.initialExpr, 160),
+          buggySteps,
+          bugStepIdx,
+          options,
+          correctSteps,
+          correctFinal: clampInt(p.correctFinal, 0, 500, 0),
+          explanation: cleanStr(p.explanation, 280),
+          axis: cleanStr(p.axis, 30) || 'jerarquia'
+        });
+      }
+    }
+
+    const index = clampInt(rawR.index, 0, cleanExercises.length - 1, 0);
+    return {
+      mode,
+      exercises: cleanExercises,
+      index,
+      completedCurrent: Boolean(rawR.completedCurrent),
+      hadHintCurrent: Boolean(rawR.hadHintCurrent),
+      startTermIdx: Number.isInteger(rawR.startTermIdx) ? rawR.startTermIdx : null,
+      endTermIdx: Number.isInteger(rawR.endTermIdx) ? rawR.endTermIdx : null,
+      bugFound: Boolean(rawR.bugFound)
+    };
+  }
+
+  function sanitizeImportedSession(raw) {
+    if (!isPlainObject(raw)) return null;
+
+    const rawCfg = isPlainObject(raw.config) ? raw.config : {};
+    const config = normalizeConfig(rawCfg);
+    const mode = VALID_MODES.has(raw.mode) ? raw.mode : config.mode;
+    config.mode = mode;
+
+    const isReasoning = mode === 'parentesis' || mode === 'error';
+    let view = VALID_VIEWS.has(raw.view) ? raw.view : isReasoning ? 'reasoning' : 'game';
+    if (isReasoning && view !== 'report') view = 'reasoning';
+    if (!isReasoning && view === 'reasoning') view = 'game';
+
+    const activeAxes = getActiveAxesForConfig(config);
+    if (mode === 'parentesis') activeAxes.add('parentesis');
+    const continuum = sanitizeContinuum(raw.continuum, activeAxes);
+
+    const completedExercises = [];
+    if (Array.isArray(raw.completedExercises)) {
+      for (const item of raw.completedExercises.slice(0, 120)) {
+        if (!isPlainObject(item)) continue;
+        completedExercises.push({
+          challengeTitle: cleanStr(item.challengeTitle, 80) || 'Repte',
+          initialExpr: cleanStr(item.initialExpr, 180),
+          finalValue: clampInt(item.finalValue, -10000, 10000, 0),
+          steps: sanitizeExerciseSteps(item.steps),
+          hadAnyHint: Boolean(item.hadAnyHint),
+          targeted: Boolean(item.targeted),
+          problemStory: item.problemStory ? cleanStr(item.problemStory, 320) : null,
+          problemQuestion: item.problemQuestion ? cleanStr(item.problemQuestion, 220) : null,
+          problemUnit: item.problemUnit ? cleanStr(item.problemUnit, 40) : null
+        });
+      }
+    }
+
+    const errorLog = [];
+    if (Array.isArray(raw.errorLog)) {
+      for (const err of raw.errorLog.slice(0, 200)) {
+        if (!isPlainObject(err)) continue;
+        errorLog.push({
+          code: cleanStr(err.code, 40),
+          kind: cleanStr(err.kind, 30),
+          axis: cleanStr(err.axis, 30),
+          expr: cleanStr(err.expr, 160),
+          detail: cleanStr(err.detail, 200)
+        });
+      }
+    }
+
+    const rawRefl = isPlainObject(raw.reflection) ? raw.reflection : {};
+    const reflection = {
+      confidence: VALID_CONFIDENCE.has(rawRefl.confidence) ? rawRefl.confidence : null,
+      note: cleanStr(rawRefl.note, 160)
+    };
+
+    if (isReasoning) {
+      const reasoning = sanitizeReasoningState(raw.reasoning, mode);
+      if (!reasoning) return null;
+      return {
+        version: 1,
+        view,
+        mode,
+        config,
+        challenges: [],
+        currentChallengeIdx: 0,
+        currentExerciseIdx: 0,
+        seenExpressions: [],
+        currentExercise: null,
+        reasoning,
+        trophies: [],
+        completedExercises,
+        errorLog,
+        continuum,
+        reflection,
+        targeted: null,
+        assemblyCompleted: false,
+        assemblyPlaced: [],
+        assemblyOrder: null
+      };
+    }
+
+    const challenges = Generator.getChallengesForConfig(config);
+    const maxCh = challenges.length - 1;
+    const currentChallengeIdx = clampInt(raw.currentChallengeIdx, 0, maxCh, 0);
+    const currentExerciseIdx = clampInt(raw.currentExerciseIdx, 0, config.exercisesPerChallenge - 1, 0);
+
+    const trophies = Array.isArray(raw.trophies)
+      ? Array.from(new Set(raw.trophies.filter((n) => Number.isInteger(n) && n >= 0 && n <= maxCh)))
+      : [];
+
+    const assemblyPlaced = Array.isArray(raw.assemblyPlaced)
+      ? Array.from(new Set(raw.assemblyPlaced.filter((n) => Number.isInteger(n) && n >= 0 && n <= maxCh)))
+      : [];
+
+    let assemblyOrder = null;
+    if (Array.isArray(raw.assemblyOrder) && raw.assemblyOrder.length === challenges.length) {
+      const uniq = new Set(raw.assemblyOrder.filter((n) => Number.isInteger(n) && n >= 0 && n <= maxCh));
+      if (uniq.size === challenges.length) {
+        assemblyOrder = raw.assemblyOrder.slice();
+      }
+    }
+
+    let currentExercise = sanitizeCurrentExercise(raw.currentExercise);
+    if (!currentExercise) {
+      if (view === 'game') return null;
+      currentExercise = generateExerciseStateForChallenge(mode, challenges[currentChallengeIdx], new Set());
+    }
+
+    const seenExpressions = Array.isArray(raw.seenExpressions)
+      ? raw.seenExpressions.filter((s) => typeof s === 'string').slice(0, 120).map((s) => s.slice(0, 180))
+      : [];
+
+    return {
+      version: 1,
+      view,
+      mode,
+      config,
+      challenges,
+      currentChallengeIdx,
+      currentExerciseIdx,
+      seenExpressions,
+      currentExercise,
+      trophies,
+      completedExercises,
+      errorLog,
+      continuum,
+      reflection,
+      targeted: null,
+      assemblyCompleted: Boolean(raw.assemblyCompleted),
+      assemblyPlaced,
+      assemblyOrder
+    };
+  }
+
+  function exportBackupPayload(session, album) {
+    return {
+      app: 'operacions-combinades',
+      formatVersion: 1,
+      appVersion: '3.0',
+      exportedAt: new Date().toISOString(),
+      session: session || null,
+      album: OpComb.Album ? OpComb.Album.sanitizeAlbum(album) : null
+    };
+  }
+
+  function buildBackupFilename(session) {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const dateStr = `${y}-${m}-${d}`;
+    if (session && session.config) {
+      const c = VALID_COURSES.has(session.config.course) ? session.config.course : '6e';
+      const t = VALID_THEMES.has(session.config.themeId) ? session.config.themeId : 'cosmos';
+      return `operacions-combinades-${c}-${t}-${dateStr}.json`;
+    }
+    return `operacions-combinades-album-${dateStr}.json`;
+  }
+
+  function parseImportedBackup(rawText) {
+    if (typeof rawText !== 'string' || rawText.trim().length === 0) {
+      return { ok: false, error: 'El fitxer seleccionat està buit.' };
+    }
+    if (rawText.length > MAX_IMPORT_BYTES) {
+      return { ok: false, error: 'El fitxer és massa gran (màxim 512 KB).' };
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (_err) {
+      return { ok: false, error: 'El fitxer no té un format JSON vàlid.' };
+    }
+
+    if (!isPlainObject(parsed)) {
+      return { ok: false, error: 'El contingut del fitxer JSON no és vàlid.' };
+    }
+
+    if (parsed.app !== undefined && parsed.app !== 'operacions-combinades') {
+      return { ok: false, error: 'Aquest fitxer no pertany a Operacions Combinades.' };
+    }
+
+    let rawSession = null;
+    let rawAlbum = null;
+
+    if (
+      parsed.app === 'operacions-combinades' ||
+      Object.prototype.hasOwnProperty.call(parsed, 'session') ||
+      Object.prototype.hasOwnProperty.call(parsed, 'album')
+    ) {
+      rawSession = Object.prototype.hasOwnProperty.call(parsed, 'session') ? parsed.session : null;
+      rawAlbum = Object.prototype.hasOwnProperty.call(parsed, 'album') ? parsed.album : null;
+    } else if (parsed.version === 1) {
+      rawSession = parsed;
+    } else {
+      return { ok: false, error: 'Format de còpia desconegut.' };
+    }
+
+    let cleanSession = null;
+    if (rawSession !== null && rawSession !== undefined) {
+      cleanSession = sanitizeImportedSession(rawSession);
+      if (!cleanSession) {
+        return { ok: false, error: 'Les dades de la sessió del fitxer no són vàlides o estan malmeses.' };
+      }
+    }
+
+    let cleanAlbum = null;
+    if (rawAlbum !== null && rawAlbum !== undefined) {
+      if (!isPlainObject(rawAlbum)) {
+        return { ok: false, error: 'Les dades de l’àlbum del fitxer no són vàlides.' };
+      }
+      cleanAlbum = OpComb.Album ? OpComb.Album.sanitizeAlbum(rawAlbum) : null;
+    }
+
+    if (!cleanSession && !cleanAlbum) {
+      return { ok: false, error: 'El fitxer no conté cap sessió ni àlbum per importar.' };
+    }
+
+    return {
+      ok: true,
+      session: cleanSession,
+      album: cleanAlbum
+    };
+  }
+
   OpComb.Session = {
     STORAGE_KEY,
+    MAX_IMPORT_BYTES,
     getActiveAxesForConfig,
     normalizeConfig,
     parseUrlConfig,
@@ -468,6 +931,9 @@
     advanceAfterExerciseComplete,
     saveSession,
     loadSession,
-    clearSavedSession
+    clearSavedSession,
+    exportBackupPayload,
+    buildBackupFilename,
+    parseImportedBackup
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

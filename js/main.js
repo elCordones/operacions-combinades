@@ -3,7 +3,9 @@
 
   const OpComb = (global.OpComb = global.OpComb || {});
   const Session = OpComb.Session;
+  const Album = OpComb.Album;
   const Sound = OpComb.Sound;
+  const Speech = OpComb.Speech;
   const SetupView = OpComb.SetupView;
   const GameView = OpComb.GameView;
   const ReasoningView = OpComb.ReasoningView;
@@ -39,6 +41,9 @@
     const btnTogglePdi = document.getElementById('btn-toggle-pdi');
     const btnOpenGuide = document.getElementById('btn-open-guide');
     const guideDialog = document.getElementById('guide-dialog');
+    const guideSpeechBar = document.getElementById('guide-speech-bar');
+    const btnSpeakGuide = document.getElementById('btn-speak-guide');
+    const chkAutoSpeech = document.getElementById('chk-auto-speech');
     const btnToggleSound = document.getElementById('btn-toggle-sound');
     const soundIcon = document.getElementById('sound-icon');
     const soundLabel = document.getElementById('sound-label');
@@ -90,6 +95,23 @@
       }
     }
 
+    function downloadBackupJson(sessionToExport) {
+      const albumData = Album ? Album.loadAlbum() : null;
+      const payload = Session.exportBackupPayload(sessionToExport || null, albumData);
+      const filename = Session.buildBackupFilename(sessionToExport || null);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return filename;
+    }
+
     function applyViewSwitch(viewName) {
       viewSetup.hidden = viewName !== 'setup';
       viewGame.hidden = viewName !== 'game';
@@ -99,6 +121,10 @@
       btnGoSetup.hidden = viewName === 'setup';
       if (drawer && drawer.open) drawer.close();
       if (OpComb.Confetti) OpComb.Confetti.stop();
+      if (Speech) Speech.stop();
+      if (viewName === 'setup' && setupView && setupView.renderAlbum) {
+        setupView.renderAlbum();
+      }
     }
 
     function getHeadingForView(viewName) {
@@ -175,7 +201,11 @@
         Session.clearSavedSession();
         activeSession = null;
         setupView.refreshResumeBanner(null);
+        setupView.renderAlbum();
         navigateTo('setup');
+      },
+      onExportSession: (sess) => {
+        downloadBackupJson(sess || activeSession);
       }
     });
 
@@ -193,28 +223,56 @@
       }
     }
 
+    function openLoadedSession(sess) {
+      activeSession = sess;
+      if (activeSession.view === 'report') {
+        reportView.render(activeSession);
+        navigateTo('report');
+      } else if (activeSession.view === 'assembly') {
+        assemblyView.render(activeSession);
+        navigateTo('assembly');
+      } else if (activeSession.view === 'reasoning' || activeSession.mode === 'parentesis' || activeSession.mode === 'error') {
+        reasoningView.render(activeSession);
+        navigateTo('reasoning');
+      } else {
+        gameView.render(activeSession);
+        navigateTo('game');
+      }
+    }
+
     const setupView = SetupView.init({
       onStart: startSessionFromConfig,
       onResume: () => {
         const saved = Session.loadSession();
         if (!saved) return;
-        activeSession = saved;
-        if (activeSession.view === 'report') {
-          reportView.render(activeSession);
-          navigateTo('report');
-        } else if (activeSession.view === 'assembly') {
-          assemblyView.render(activeSession);
-          navigateTo('assembly');
-        } else if (activeSession.view === 'reasoning' || activeSession.mode === 'parentesis' || activeSession.mode === 'error') {
-          reasoningView.render(activeSession);
-          navigateTo('reasoning');
-        } else {
-          gameView.render(activeSession);
-          navigateTo('game');
-        }
+        openLoadedSession(saved);
       },
       onDiscard: () => {
         Session.clearSavedSession();
+      },
+      onExportSavedSession: () => {
+        const saved = Session.loadSession();
+        if (saved) {
+          downloadBackupJson(saved);
+          setupView.showBackupStatus('ok', 'Còpia de la sessió guardada en format .json!');
+        }
+      },
+      onExportAlbum: () => {
+        downloadBackupJson(null);
+      },
+      onImportBackup: (result, showStatus) => {
+        if (result.album && Album) {
+          Album.mergeImportedAlbum(result.album);
+          setupView.renderAlbum();
+        }
+        if (result.session) {
+          Session.saveSession(result.session);
+          setupView.refreshResumeBanner(result.session);
+          showStatus('ok', 'Sessió carregada correctament! Obrint la partida...');
+          openLoadedSession(result.session);
+        } else {
+          showStatus('ok', 'Àlbum importat i fusionat correctament!');
+        }
       }
     });
 
@@ -253,6 +311,36 @@
     btnOpenGuide.addEventListener('click', () => {
       guideDialog.showModal();
     });
+
+    if (guideDialog) {
+      guideDialog.addEventListener('close', () => {
+        if (Speech) Speech.stop();
+      });
+    }
+
+    if (guideSpeechBar) {
+      if (!Speech || !Speech.isSupported()) {
+        guideSpeechBar.hidden = true;
+      } else {
+        if (chkAutoSpeech) {
+          chkAutoSpeech.checked = Speech.isAutoReadEnabled();
+          chkAutoSpeech.addEventListener('change', () => {
+            Speech.setAutoReadEnabled(chkAutoSpeech.checked);
+          });
+        }
+        if (btnSpeakGuide) {
+          btnSpeakGuide.addEventListener('click', () => {
+            const guideText =
+              'Piràmide de la jerarquia d’operacions. Resol sempre de dalt a baix seguint aquest ordre. ' +
+              'Primer, parèntesis: tot el que hi ha dins dels parèntesis es fa primer. ' +
+              'Segon, potències i arrels quadrades: recorda que 4² = 4 × 4 = 16 i √25 = 5. ' +
+              'Tercer, multiplicacions i divisions: tenen la mateixa força, fes-les d’esquerra a dreta. ' +
+              'Quart, sumes i restes: es fan al final i sempre d’esquerra a dreta.';
+            Speech.speak(guideText, btnSpeakGuide);
+          });
+        }
+      }
+    }
 
     btnToggleSound.addEventListener('click', () => {
       Sound.toggleMute();

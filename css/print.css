@@ -26,6 +26,7 @@
     #view-assembly,
     .continuum-drawer,
     .confetti-canvas,
+    .speech-btn,
     dialog,
     section[aria-labelledby='history-heading'] > .card-subtitle {
       display: none !important;

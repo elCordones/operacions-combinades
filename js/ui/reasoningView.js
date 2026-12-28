@@ -8,6 +8,7 @@
   const ContinuumView = OpComb.ContinuumView;
   const Session = OpComb.Session;
   const Sound = OpComb.Sound;
+  const Speech = OpComb.Speech;
 
   function escapeHtml(str) {
     return String(str)
@@ -46,12 +47,23 @@
     const feedbackIcon = document.getElementById('reasoning-feedback-icon');
     const feedbackTitle = document.getElementById('reasoning-feedback-title');
     const feedbackMsg = document.getElementById('reasoning-feedback-message');
+    const btnSpeakFeedback = document.getElementById('btn-speak-reasoning-feedback');
 
     const doneBar = document.getElementById('reasoning-done-bar');
     const doneMsg = document.getElementById('reasoning-done-message');
     const btnNext = document.getElementById('btn-reasoning-next');
 
     let currentSession = null;
+
+    if (btnSpeakFeedback) {
+      if (!Speech || !Speech.isSupported()) {
+        btnSpeakFeedback.hidden = true;
+      } else {
+        btnSpeakFeedback.addEventListener('click', () => {
+          Speech.speak(`${feedbackTitle.textContent}. ${feedbackMsg.textContent}`, btnSpeakFeedback);
+        });
+      }
+    }
 
     function showFeedback(kind, title, message) {
       feedbackBox.hidden = false;
@@ -60,10 +72,16 @@
       feedbackIcon.textContent = kind === 'success' ? '✅' : kind === 'hint' ? '💡' : '🧠';
       feedbackTitle.textContent = title;
       feedbackMsg.textContent = message;
+      if (Speech) {
+        Speech.maybeAutoSpeak(kind, title, message, btnSpeakFeedback);
+      }
     }
 
     function hideFeedback() {
       feedbackBox.hidden = true;
+      if (Speech && btnSpeakFeedback && Speech.isActiveButton(btnSpeakFeedback)) {
+        Speech.stop();
+      }
     }
 
     function renderDots(r) {
@@ -113,11 +131,11 @@
 
         if (i < puzzle.ops.length) {
           const sym = Reasoning.OP_SYMBOLS[puzzle.ops[i]] || puzzle.ops[i];
-          htmlParts.push(`<span class="expr-sym">${sym}</span>`);
+          htmlParts.push(`<span class="expr-sym">${escapeHtml(sym)}</span>`);
         }
       }
 
-      htmlParts.push(`<span class="target-equals">= <strong>${puzzle.target}</strong></span>`);
+      htmlParts.push(`<span class="target-equals">= <strong>${escapeHtml(puzzle.target)}</strong></span>`);
       parenExprEl.innerHTML = htmlParts.join('');
 
       btnParenCheck.disabled = !hasBoth || r.completedCurrent;

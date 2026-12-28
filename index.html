@@ -32,28 +32,30 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=1.4">
-  <link rel="stylesheet" href="css/layout.css?v=1.4">
-  <link rel="stylesheet" href="css/components.css?v=1.6">
-  <link rel="stylesheet" href="css/print.css?v=1.7" media="print">
+  <link rel="stylesheet" href="css/theme.css?v=3.0">
+  <link rel="stylesheet" href="css/layout.css?v=3.0">
+  <link rel="stylesheet" href="css/components.css?v=3.0">
+  <link rel="stylesheet" href="css/print.css?v=3.0" media="print">
 
-  <script defer src="js/math/ast.js?v=1.4"></script>
-  <script defer src="js/math/generator.js?v=1.4"></script>
-  <script defer src="js/math/problems.js?v=1.4"></script>
-  <script defer src="js/math/hints.js?v=1.4"></script>
-  <script defer src="js/math/reasoning.js?v=1.4"></script>
-  <script defer src="js/themes.js?v=1.4"></script>
-  <script defer src="js/state/continuum.js?v=1.4"></script>
-  <script defer src="js/state/session.js?v=1.4"></script>
-  <script defer src="js/ui/sound.js?v=1.4"></script>
-  <script defer src="js/ui/confetti.js?v=1.4"></script>
-  <script defer src="js/ui/continuumView.js?v=1.4"></script>
-  <script defer src="js/ui/setupView.js?v=1.4"></script>
-  <script defer src="js/ui/gameView.js?v=1.4"></script>
-  <script defer src="js/ui/reasoningView.js?v=1.4"></script>
-  <script defer src="js/ui/assemblyView.js?v=1.4"></script>
-  <script defer src="js/ui/reportView.js?v=1.4"></script>
-  <script defer src="js/main.js?v=1.4"></script>
+  <script defer src="js/math/ast.js?v=3.0"></script>
+  <script defer src="js/math/generator.js?v=3.0"></script>
+  <script defer src="js/math/problems.js?v=3.0"></script>
+  <script defer src="js/math/hints.js?v=3.0"></script>
+  <script defer src="js/math/reasoning.js?v=3.0"></script>
+  <script defer src="js/themes.js?v=3.0"></script>
+  <script defer src="js/state/continuum.js?v=3.0"></script>
+  <script defer src="js/state/album.js?v=3.0"></script>
+  <script defer src="js/state/session.js?v=3.0"></script>
+  <script defer src="js/ui/sound.js?v=3.0"></script>
+  <script defer src="js/ui/speech.js?v=3.0"></script>
+  <script defer src="js/ui/confetti.js?v=3.0"></script>
+  <script defer src="js/ui/continuumView.js?v=3.0"></script>
+  <script defer src="js/ui/setupView.js?v=3.0"></script>
+  <script defer src="js/ui/gameView.js?v=3.0"></script>
+  <script defer src="js/ui/reasoningView.js?v=3.0"></script>
+  <script defer src="js/ui/assemblyView.js?v=3.0"></script>
+  <script defer src="js/ui/reportView.js?v=3.0"></script>
+  <script defer src="js/main.js?v=3.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#app-main">Salta al contingut principal</a>
@@ -168,6 +170,7 @@
         </div>
         <div class="banner-actions">
           <button type="button" id="btn-resume-session" class="btn btn-primary btn-sm">Reprendre sessió</button>
+          <button type="button" id="btn-export-session-setup" class="btn btn-secondary btn-sm">💾 Desar còpia (.json)</button>
           <button type="button" id="btn-discard-session" class="btn btn-ghost btn-sm">Descartar</button>
         </div>
       </div>
@@ -291,6 +294,31 @@
           </button>
         </div>
       </form>
+
+      <section id="album-section" class="card album-card" aria-labelledby="album-heading">
+        <div class="album-head">
+          <div>
+            <div class="album-title-row">
+              <h2 id="album-heading" class="card-title">Àlbum dels 5 Elements Finals</h2>
+              <span id="album-progress-pill" class="pill pill-accent">0 de 5 desbloquejats</span>
+            </div>
+            <p class="card-subtitle">Completa tots els reptes i el muntatge final de cada temàtica per col·leccionar els 5 elements mestres en aquest dispositiu.</p>
+          </div>
+        </div>
+
+        <div id="album-grid" class="album-grid" role="list"></div>
+
+        <div class="backup-toolbar">
+          <span class="backup-hint">Canvies de Chromebook o vols desar el teu progrés?</span>
+          <div class="backup-actions">
+            <button type="button" id="btn-import-json" class="btn btn-secondary btn-sm">📂 Carregar sessió (.json)</button>
+            <input type="file" id="input-import-json" accept=".json,application/json" hidden>
+            <button type="button" id="btn-export-album-json" class="btn btn-ghost btn-sm" hidden>💾 Exportar àlbum (.json)</button>
+            <button type="button" id="btn-reset-album" class="btn btn-ghost btn-sm" hidden>Reinicia l’àlbum</button>
+          </div>
+        </div>
+        <p id="backup-status-msg" class="backup-status" role="status" aria-live="polite" hidden></p>
+      </section>
     </section>
 
     <!-- VISTA 2: TAULER DE JOC + CONTÍNUUM -->
@@ -347,6 +375,10 @@
                 <div class="problem-header-row">
                   <span class="problem-tag">📖 Situació d’aula</span>
                   <span id="problem-solved-pill" class="pill pill-accent" hidden>✓ Expressió plantejada</span>
+                  <button type="button" id="btn-speak-problem" class="btn btn-ghost btn-xs speech-btn" aria-pressed="false" aria-label="Escolta l'enunciat del problema">
+                    <span aria-hidden="true">🔊</span>
+                    <span class="speech-btn-label">Escolta</span>
+                  </button>
                 </div>
                 <p id="problem-story-text" class="problem-story"></p>
                 <p id="problem-question-text" class="problem-question"></p>
@@ -408,6 +440,10 @@
                 <strong id="feedback-title"></strong>
                 <p id="feedback-message"></p>
               </div>
+              <button type="button" id="btn-speak-game-feedback" class="btn btn-ghost btn-xs speech-btn" aria-pressed="false" aria-label="Escolta la pista en veu alta">
+                <span aria-hidden="true">🔊</span>
+                <span class="speech-btn-label">Escolta</span>
+              </button>
             </div>
 
             <div id="exercise-done-bar" class="exercise-done-bar" hidden>
@@ -472,6 +508,10 @@
           <strong id="assembly-feedback-title"></strong>
           <p id="assembly-feedback-message"></p>
         </div>
+        <button type="button" id="btn-speak-assembly-feedback" class="btn btn-ghost btn-xs speech-btn" aria-pressed="false" aria-label="Escolta la pista de muntatge">
+          <span aria-hidden="true">🔊</span>
+          <span class="speech-btn-label">Escolta</span>
+        </button>
       </div>
 
       <div class="assembly-layout">
@@ -493,6 +533,7 @@
         <div id="assembly-complete-card" class="card assembly-complete-card" hidden>
           <div id="assembly-final-art" class="assembly-final-art"></div>
           <span class="pill pill-accent">Element final assemblat!</span>
+          <span id="assembly-album-unlock-pill" class="pill pill-warn" hidden>✨ Nou element desbloquejat a l’Àlbum!</span>
           <h2 id="assembly-final-name" class="card-title"></h2>
           <p id="assembly-final-desc" class="lead"></p>
           <button type="button" id="btn-assembly-go-report" class="btn btn-primary btn-lg">
@@ -577,6 +618,10 @@
                 <strong id="reasoning-feedback-title"></strong>
                 <p id="reasoning-feedback-message"></p>
               </div>
+              <button type="button" id="btn-speak-reasoning-feedback" class="btn btn-ghost btn-xs speech-btn" aria-pressed="false" aria-label="Escolta la pista de raonament">
+                <span aria-hidden="true">🔊</span>
+                <span class="speech-btn-label">Escolta</span>
+              </button>
             </div>
 
             <div id="reasoning-done-bar" class="exercise-done-bar" hidden>
@@ -620,6 +665,9 @@
                 </svg>
               </span>
               Imprimir / Guardar PDF
+            </button>
+            <button type="button" id="btn-export-session-report" class="btn btn-secondary">
+              💾 Desar còpia (.json)
             </button>
             <button type="button" id="btn-new-session" class="btn btn-primary">
               Nova sessió
@@ -695,6 +743,16 @@
       </form>
     </div>
     <div class="dialog-body">
+      <div id="guide-speech-bar" class="guide-speech-bar">
+        <button type="button" id="btn-speak-guide" class="btn btn-secondary btn-sm speech-btn" aria-pressed="false">
+          <span aria-hidden="true">🔊</span>
+          <span class="speech-btn-label">Escolta la guia</span>
+        </button>
+        <label id="auto-speech-wrap" class="check-pill check-pill-sm">
+          <input type="checkbox" id="chk-auto-speech">
+          <span>Llegeix pistes automàticament</span>
+        </label>
+      </div>
       <p>Resol sempre de dalt a baix seguint aquest ordre:</p>
       <ol class="pyramid-list">
         <li class="pyr-step pyr-1">
@@ -747,9 +805,26 @@
     </div>
   </dialog>
 
+  <!-- DIÀLEG 3: CONFIRMACIÓ DE REINICI D'ÀLBUM -->
+  <dialog id="reset-album-dialog" class="modal-dialog" closedby="any" aria-labelledby="reset-album-title">
+    <div class="dialog-header">
+      <h2 id="reset-album-title">Reiniciar l’Àlbum d’Elements Finals?</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn btn-ghost btn-sm" aria-label="Tanca el diàleg">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p>S’esborraran els elements desbloquejats en aquest dispositiu (útil en Chromebooks compartits). Si vols conservar una còpia, exporta primer l’àlbum en format <code>.json</code>.</p>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel·lar</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Sí, reinicia l’àlbum</button>
+      </form>
+    </div>
+  </dialog>
+
   <footer class="app-footer">
     <div class="footer-content">
-      <span class="footer-brand">Operacions Combinades v2.1</span>
+      <span class="footer-brand">Operacions Combinades v3.0</span>
       <span class="footer-sep" aria-hidden="true">·</span>
       <span>© 2026 David Cordones</span>
       <span class="footer-sep" aria-hidden="true">·</span>
