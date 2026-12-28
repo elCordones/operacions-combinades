@@ -2197,49 +2197,44 @@
     border-block-start-color: var(--success-border);
   }
 
-  /* Peu de pàgina obligatori (apps-escolars) */
+  /* Peu de pàgina obligatori compacte (apps-escolars) */
   .app-footer {
-    margin-top: auto;
-    padding: 1rem 1rem;
+    margin-block-start: auto;
+    padding: 0.65rem 1rem;
     background-color: var(--bg-surface);
-    border-top: 1px solid var(--border-default);
+    border-block-start: 1px solid var(--border-default);
     text-align: center;
-    font-family: system-ui, -apple-system, sans-serif;
-    font-size: 0.85rem;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
     color: var(--text-muted);
   }
 
   .app-footer .footer-content {
-    max-width: 800px;
-    margin: 0 auto;
+    max-inline-size: 960px;
+    margin-inline: auto;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
+    justify-content: center;
+    gap: 0.25rem 0.5rem;
   }
 
-  .app-footer .footer-badge img {
-    height: 31px;
-    width: auto;
-    display: block;
+  .app-footer .footer-brand {
+    font-weight: 700;
+    color: var(--text-secondary);
   }
 
-  .app-footer p {
-    margin: 0;
-    line-height: 1.35;
+  .app-footer .footer-sep {
+    opacity: 0.45;
   }
 
-  .app-footer .footer-line1 {
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .app-footer .footer-line2 a {
+  .app-footer a {
     color: var(--accent-primary);
     text-decoration: none;
+    font-weight: 600;
   }
 
-  .app-footer .footer-line2 a:hover {
+  .app-footer a:hover {
     text-decoration: underline;
   }
 

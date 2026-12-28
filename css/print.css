@@ -98,9 +98,5 @@
       font-size: 0.78rem;
       break-inside: avoid;
     }
-
-    .app-footer .footer-badge img {
-      height: 24px;
-    }
   }
 }

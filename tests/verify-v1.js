@@ -21,10 +21,11 @@ const { AST, Generator, Problems, Hints, Reasoning, Themes, Continuum, Session, 
 
 console.log('1. Comprovant integritat d’index.html i peu de pàgina obligatori...');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-assert(html.includes('© David Cordones · 2026'), 'Falta atribució obligatòria');
-assert(html.includes('AGPL v3'), 'Falta llicència AGPL v3');
-assert(html.includes('CC BY-SA 4.0'), 'Falta llicència CC BY-SA 4.0');
-assert(html.includes('https://mirrors.creativecommons.org/presskit/buttons/88x31/svg/by-sa.svg'), 'Falta badge oficial CC BY-SA 4.0');
+assert(html.includes('Operacions Combinades v2.1'), 'Falta nom i versió al peu de pàgina');
+assert(html.includes('© 2026 David Cordones'), 'Falta atribució obligatòria');
+assert(html.includes('AGPL v3') && html.includes('https://www.gnu.org/licenses/agpl-3.0.html'), 'Falta llicència AGPL v3');
+assert(html.includes('CC BY-SA 4.0') && html.includes('https://creativecommons.org/licenses/by-sa/4.0/'), 'Falta llicència CC BY-SA 4.0');
+assert(!html.includes('Aquesta obra està sota llicència'), 'Text redundant al peu de pàgina');
 assert(html.includes('href="favicon.svg"'), 'Falta enllaç a favicon.svg');
 assert(fs.existsSync(path.join(ROOT, 'favicon.svg')), 'Fitxer favicon.svg no trobat');
 assert(fs.readFileSync(path.join(ROOT, 'favicon.svg'), 'utf8').includes('<svg'), 'favicon.svg no conté SVG vàlid');
